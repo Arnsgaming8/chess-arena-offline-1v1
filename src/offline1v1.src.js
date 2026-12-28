@@ -39,6 +39,7 @@
     offerCode: "",
     answerCode: "",
     scanRun: 0,
+    scanImageRun: 0,
     scanStream: null,
     scanCanvas: null,
     scanOnPayload: null,
@@ -119,11 +120,13 @@
     ".o1-btn-row .cta,.o1-btn-row .ghost{flex:1 1 150px}",
     ".o1-pair-loading{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:18px 0}",
     ".o1-pair-loading .o1-spinner{width:28px;height:28px;border-width:3px}",
-    ".o1-scan-dialog{width:min(100%,480px)}",
+    ".o1-scan-dialog{width:min(100%,480px);max-height:calc(100vh - 32px);overflow:auto}",
     ".o1-scan-stage{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center}",
     ".o1-scan-stage video{width:100%;height:100%;object-fit:cover;display:block}",
     ".o1-scan-frame{position:absolute;width:62%;aspect-ratio:1/1;border:3px solid var(--accent);border-radius:14px;box-shadow:0 0 0 100vmax rgba(0,0,0,.28);pointer-events:none}",
     ".o1-scan-dialog .error{min-height:1.2em;margin:0;font-size:.86rem}",
+    ".o1-scan-file{display:none}",
+    ".o1-scan-tip{margin:0;font-size:.84rem;line-height:1.45}",
     "@media(max-width:600px){.o1-qr{width:min(300px,100%);padding:12px}.o1-pair-dialog{padding:20px}.o1-scan-dialog{padding:18px}}"
   ].join("");
 
@@ -156,21 +159,21 @@
     '        <button class="cta wide" id="o1HostBtn2" type="button">Create host code</button>',
     '      </div>',
     '      <div class="card o1-setup-card">',
-    '        <div class="o1-card-icon" aria-hidden="true">📷</div>',
+    '        <div class="o1-card-icon" aria-hidden="true">📲</div>',
     '        <h2>Join a game</h2>',
-    '        <p>Scan the host\'s QR code, or paste their code if you cannot use a camera. Then show your reply code to the host.</p>',
+    '        <p>Scan the host\'s QR code with your camera, or pick a screenshot of it. No camera? Paste the host\'s code. Then show your reply to the host.</p>',
     '        <p class="muted o1-small">Both devices must be on the same Wi-Fi or hotspot.</p>',
-    '        <button class="cta wide" id="o1JoinBtn2" type="button">Scan or paste host code</button>',
+    '        <button class="cta wide" id="o1JoinBtn2" type="button">Join with QR or text code</button>',
     '      </div>',
     '    </div>',
     '    <div class="card">',
     '      <h2>How pairing works</h2>',
     '      <div class="o1-steps">',
-    '        <div class="o1-step"><span class="o1-step-icon" aria-hidden="true">1️⃣</span><b>Host shows a QR code</b><small>The host creates an invite on this page.</small></div>',
-    '        <div class="o1-step"><span class="o1-step-icon" aria-hidden="true">2️⃣</span><b>Guest scans and replies</b><small>The guest scans the invite, then shows a reply QR code.</small></div>',
-    '        <div class="o1-step"><span class="o1-step-icon" aria-hidden="true">3️⃣</span><b>Host scans the reply</b><small>The devices connect directly. Start playing.</small></div>',
+    '        <div class="o1-step"><span class="o1-step-icon" aria-hidden="true">1️⃣</span><b>Host shows a QR code</b><small>The host creates an invite and shows its QR code.</small></div>',
+    '        <div class="o1-step"><span class="o1-step-icon" aria-hidden="true">2️⃣</span><b>Guest scans or picks the QR</b><small>The guest scans it with a camera or picks a screenshot. Then the guest shows a reply QR.</small></div>',
+    '        <div class="o1-step"><span class="o1-step-icon" aria-hidden="true">3️⃣</span><b>Host scans or picks the reply</b><small>The host scans it or picks a screenshot. The devices connect directly.</small></div>',
     '      </div>',
-    '      <p class="muted o1-small o1-footnote">No game data goes to a server. The devices use a direct WebRTC link on your local network. Camera scanning needs HTTPS and camera permission. No camera? Use the copy-and-paste codes instead.</p>',
+    '      <p class="muted o1-small o1-footnote">No game data goes to a server. The devices use a direct WebRTC link on the same Wi-Fi or hotspot. No internet is needed to pair or play. Scan with a camera or pick a QR image; copy-and-paste codes work without a camera.</p>',
     '    </div>',
     '  </div>',
     '  <div id="o1Game" class="off">',
@@ -210,7 +213,7 @@
     '        </div>',
     '        <div class="card">',
     '          <h2>Connection</h2>',
-    '          <p class="o1-conn"><span class="o1-dot" aria-hidden="true"></span><b id="o1ConnText">Direct device link</b></p>',
+    '          <p class="o1-conn"><span class="o1-dot" aria-hidden="true"></span><b>Direct device link</b></p>',
     '          <p class="muted o1-small">Moves travel straight between the two devices on this Wi-Fi or hotspot. No internet is used during the game.</p>',
     '        </div>',
     '      </aside>',
@@ -227,10 +230,12 @@
     '  <div class="dialog o1-scan-dialog">',
     '    <button type="button" class="modal-close" id="o1ScanClose" aria-label="Close scanner">×</button>',
     '    <h2 id="o1ScanTitle" tabindex="-1">Scan QR code</h2>',
-    '    <p class="muted" id="o1ScanHint">Point the camera at the QR code on the other device.</p>',
+    '    <p class="muted" id="o1ScanHint">Point the camera at the QR code, or choose a QR image.</p>',
     '    <div class="o1-scan-stage"><video id="o1ScanVideo" playsinline muted></video><div class="o1-scan-frame" aria-hidden="true"></div></div>',
     '    <p class="error" id="o1ScanError" role="alert"></p>',
-    '    <button type="button" class="ghost" id="o1ScanCancel">Cancel</button>',
+    '    <input type="file" id="o1ScanFile" class="o1-scan-file" accept="image/*" tabindex="-1" aria-hidden="true">',
+    '    <div class="o1-btn-row"><button type="button" class="cta" id="o1ScanPickBtn">🖼️ Choose QR image</button><button type="button" class="ghost" id="o1ScanCancel">Cancel</button></div>',
+    '    <p class="muted o1-scan-tip">No camera? Send a screenshot of the QR code to this device, then choose the image here. Or close this and paste the text code.</p>',
     '  </div>',
     '</div>',
     '<div class="modal off o1-modal" id="o1PromoModal" role="dialog" aria-modal="true" aria-labelledby="o1PromoTitle">',
@@ -535,7 +540,7 @@
     openPairModal();
     setPairHtml(
       '<h2 id="o1PairTitle" tabindex="-1">Join a game</h2>' +
-      '<p class="o1-lead">Scan the host\'s QR code, or paste their invite code below.</p>' +
+      '<p class="o1-lead">Scan the host\'s QR code, choose a QR image, or paste their invite code below.</p>' +
       '<button type="button" class="cta" id="o1ScanHostBtn">📷 Scan host QR code</button>' +
       '<div class="o1-or" aria-hidden="true"><span>or paste the invite code</span></div>' +
       '<textarea class="o1-code" id="o1OfferInput" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="CA1:O:..." aria-label="Host invite code"></textarea>' +
@@ -552,13 +557,13 @@
     setPairHtml(
       '<h2 id="o1PairTitle" tabindex="-1">Host a game</h2>' +
       '<p class="o1-lead">You play <b>' + COLOR_NAME[color] + '</b>. Show this QR code to your friend on the same Wi-Fi or hotspot.</p>' +
-      '<div class="o1-qr-wrap"><div class="o1-qr" id="o1Qr" role="img" aria-label="Host pairing QR code"></div><small class="muted">Your friend scans this as the host code.</small></div>' +
+      '<div class="o1-qr-wrap"><div class="o1-qr" id="o1Qr" role="img" aria-label="Host pairing QR code"></div><small class="muted">Your friend scans this QR or picks a screenshot of it.</small></div>' +
       '<details class="o1-copy-details"><summary>No camera? Copy the invite code</summary>' +
       '<textarea class="o1-code" id="o1OfferCode" readonly rows="3" spellcheck="false" aria-label="Host invite code"></textarea>' +
       '<button type="button" class="ghost o1-copy-btn" data-o1-copy="#o1OfferCode">Copy invite code</button></details>' +
       '<div class="o1-pair-next">' +
       '<h3>Get your friend\'s reply</h3>' +
-      '<p class="o1-lead o1-small">When your friend shows a reply QR code, scan it here. Or paste their reply code.</p>' +
+      '<p class="o1-lead o1-small">When your friend shows a reply QR code, scan it here, choose its image, or paste their reply code.</p>' +
       '<button type="button" class="cta" id="o1ScanReplyBtn">📷 Scan reply QR</button>' +
       '<label class="o1-paste-label" for="o1AnswerInput">Or paste the reply code</label>' +
       '<textarea class="o1-code" id="o1AnswerInput" rows="2" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="CA1:A:..." aria-label="Reply code"></textarea>' +
@@ -580,11 +585,11 @@
     setPairHtml(
       '<h2 id="o1PairTitle" tabindex="-1">Send your reply</h2>' +
       '<p class="o1-lead">You play <b>' + COLOR_NAME[myColor] + '</b>. Show this QR code to the host so they can finish pairing.</p>' +
-      '<div class="o1-qr-wrap"><div class="o1-qr" id="o1ReplyQr" role="img" aria-label="Reply QR code"></div><small class="muted">The host scans this as the reply code.</small></div>' +
+      '<div class="o1-qr-wrap"><div class="o1-qr" id="o1ReplyQr" role="img" aria-label="Reply QR code"></div><small class="muted">The host scans this reply QR or picks a screenshot of it.</small></div>' +
       '<details class="o1-copy-details"><summary>No camera? Copy the reply code</summary>' +
       '<textarea class="o1-code" id="o1AnswerCode" readonly rows="3" spellcheck="false" aria-label="Reply code"></textarea>' +
       '<button type="button" class="ghost o1-copy-btn" data-o1-copy="#o1AnswerCode">Copy reply code</button></details>' +
-      '<div class="o1-pair-foot"><span class="o1-wait"><span class="o1-spinner" aria-hidden="true"></span> Waiting for the host to scan your reply…</span><button type="button" class="text-button" data-o1-close-pair>Cancel</button></div>'
+      '<div class="o1-pair-foot"><span class="o1-wait"><span class="o1-spinner" aria-hidden="true"></span> Waiting for the host to scan or pick your reply…</span><button type="button" class="text-button" data-o1-close-pair>Cancel</button></div>'
     );
     var area = document.getElementById("o1AnswerCode");
     if (area) area.value = code;
@@ -613,10 +618,37 @@
   }
 
   /* ---------------------------------------------------------------------
-   * QR scanner. Works only in a secure context (HTTPS or localhost).
+   * QR scanner. Uses the camera when available and can also decode a QR
+   * image file, so no camera is needed. Live camera use needs a secure
+   * context (HTTPS or localhost).
    * ------------------------------------------------------------------- */
+  function setScanError(message) {
+    var el = $("o1ScanError");
+    if (el && el.textContent !== message) el.textContent = message;
+  }
+
+  function handleScannedText(raw) {
+    if (!modalOpen(els.scanModal)) return false;
+    var parsed = parsePairingCode(raw);
+    if (!parsed) {
+      setScanError("That QR code is not a Chess Arena pairing code.");
+      return false;
+    }
+    if (parsed.t !== state.scanExpected) {
+      setScanError(state.scanExpected === "offer"
+        ? "That is a reply code. Scan the host's invite QR code."
+        : "That is a host invite code. Scan your friend's reply QR code.");
+      return false;
+    }
+    var callback = state.scanOnPayload;
+    closeScanner();
+    if (callback) callback(parsed);
+    return true;
+  }
+
   function closeScanner() {
     state.scanRun++;
+    state.scanImageRun++;
     state.scanOnPayload = null;
     state.scanExpected = null;
     if (state.scanStream) {
@@ -629,6 +661,8 @@
       video.onloadedmetadata = null;
       try { video.srcObject = null; } catch (err) { /* ignore */ }
     }
+    var fileInput = $("o1ScanFile");
+    if (fileInput) fileInput.value = "";
     closeModal(els.scanModal);
     var err = $("o1ScanError");
     if (err) err.textContent = "";
@@ -649,22 +683,16 @@
       try { titleEl.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
     }
 
-    function showScanError(message) {
-      if (run !== state.scanRun) return;
-      var el = $("o1ScanError");
-      if (el) el.textContent = message;
-    }
-
-    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function" || !window.isSecureContext) {
-      showScanError("Camera scanning needs HTTPS and camera permission. Close this and use the copy-and-paste code instead.");
-      return;
-    }
     if (typeof window.jsQR !== "function") {
-      showScanError("The QR scanning library did not load. Close this and use the copy-and-paste code instead.");
+      setScanError("The QR decoding library did not load. Close this and use the copy-and-paste code instead.");
+      return;
+    }
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function" || !window.isSecureContext) {
+      setScanError("Camera scanning is not available here. Choose a QR image below, or close this and paste the code.");
       return;
     }
 
-    showScanError("Starting camera…");
+    setScanError("Starting camera…");
     navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }).then(function (stream) {
       if (run !== state.scanRun || !modalOpen(els.scanModal)) {
         stream.getTracks().forEach(function (track) { try { track.stop(); } catch (err) { /* ignore */ } });
@@ -680,7 +708,7 @@
       function start() {
         if (started || run !== state.scanRun) return;
         started = true;
-        showScanError("");
+        setScanError("");
         var played = video.play();
         if (played && typeof played.catch === "function") played.catch(function () {});
         scanLoop(run);
@@ -691,11 +719,11 @@
       if (run !== state.scanRun) return;
       var name = err && err.name;
       if (name === "NotAllowedError" || name === "SecurityError") {
-        showScanError("Camera permission was blocked. Allow camera access, or close this and use the copy-and-paste code instead.");
+        setScanError("Camera permission was blocked. Allow camera access, or choose a QR image below.");
       } else if (name === "NotFoundError" || name === "OverconstrainedError") {
-        showScanError("No usable camera was found. Close this and use the copy-and-paste code instead.");
+        setScanError("No usable camera was found. Choose a QR image below, or close this and paste the code.");
       } else {
-        showScanError("The camera could not start. Close this and use the copy-and-paste code instead.");
+        setScanError("The camera could not start. Choose a QR image below, or close this and paste the code.");
       }
     });
   }
@@ -717,28 +745,99 @@
         var image = ctx.getImageData(0, 0, width, height);
         var result = window.jsQR(image.data, image.width, image.height, { inversionAttempts: "dontInvert" });
         if (result && result.data) {
-          var parsed = parsePairingCode(result.data);
-          var msg = "";
-          if (!parsed) {
-            msg = "That QR code is not a Chess Arena pairing code.";
-          } else if (parsed.t !== state.scanExpected) {
-            msg = state.scanExpected === "offer"
-              ? "That is a reply code. Scan the host's invite QR code."
-              : "That is a host invite code. Scan your friend's reply QR code.";
-          } else {
-            var callback = state.scanOnPayload;
-            closeScanner();
-            if (callback) callback(parsed);
-            return;
-          }
-          var errEl = $("o1ScanError");
-          if (errEl && errEl.textContent !== msg) errEl.textContent = msg;
+          if (handleScannedText(result.data)) return;
         }
       } catch (err) {
         /* A frame can fail while the video is starting. Keep scanning. */
       }
     }
     setTimeout(function () { scanLoop(run); }, 140);
+  }
+
+  function drawQrSource(img, maxDim) {
+    var w = img.naturalWidth || img.width;
+    var h = img.naturalHeight || img.height;
+    if (!w || !h) return null;
+    var longest = Math.max(w, h);
+    var scale = maxDim ? Math.min(1, maxDim / longest) : 1;
+    if (maxDim && longest < 420 && maxDim > longest) scale = Math.min(2, maxDim / longest);
+    var cw = Math.max(1, Math.round(w * scale));
+    var ch = Math.max(1, Math.round(h * scale));
+    var canvas = document.createElement("canvas");
+    canvas.width = cw;
+    canvas.height = ch;
+    var ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.drawImage(img, 0, 0, cw, ch);
+    var image = ctx.getImageData(0, 0, cw, ch);
+    return window.jsQR(image.data, cw, ch, { inversionAttempts: "attemptBoth" });
+  }
+
+  function readQrFromImage(img) {
+    var w = img.naturalWidth || img.width;
+    var h = img.naturalHeight || img.height;
+    var longest = Math.max(w, h);
+    if (!longest) return null;
+    var sizes = [];
+    // Native resolution keeps a small QR code in a tall full-page screenshot sharp.
+    if (w * h <= 8000000) sizes.push(0);
+    var caps = [2400, 1500, 1000];
+    for (var i = 0; i < caps.length; i++) {
+      if (longest > caps[i]) sizes.push(caps[i]);
+    }
+    if (longest < 420) sizes.push(Math.min(longest * 2, 900));
+    if (!sizes.length) sizes.push(2400);
+    for (var j = 0; j < sizes.length; j++) {
+      try {
+        var result = drawQrSource(img, sizes[j]);
+        if (result && result.data) return result.data;
+      } catch (err) { /* try the next size */ }
+    }
+    return null;
+  }
+
+  function decodeScanImage(file) {
+    if (!modalOpen(els.scanModal) || !file) return;
+    var run = state.scanRun;
+    var imageRun = ++state.scanImageRun;
+    if (file.type && file.type.indexOf("image/") !== 0) {
+      setScanError("That file is not an image. Choose a PNG or JPEG screenshot of the QR code.");
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      setScanError("That image is too large. Choose a smaller screenshot of the QR code.");
+      return;
+    }
+    if (typeof window.jsQR !== "function") {
+      setScanError("The QR decoding library did not load. Close this and use the copy-and-paste code instead.");
+      return;
+    }
+    var url;
+    try { url = URL.createObjectURL(file); } catch (err) {
+      setScanError("The image could not be opened. Choose a PNG or JPEG screenshot of the QR code.");
+      return;
+    }
+    setScanError("Reading QR image…");
+    var img = new Image();
+    img.onload = function () {
+      URL.revokeObjectURL(url);
+      if (run !== state.scanRun || imageRun !== state.scanImageRun || !modalOpen(els.scanModal)) return;
+      var text = readQrFromImage(img);
+      if (!text) {
+        setScanError("No QR code was found in that image. Choose a clear screenshot of the QR code, or paste the code instead.");
+        return;
+      }
+      setScanError("");
+      handleScannedText(text);
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      if (run !== state.scanRun || imageRun !== state.scanImageRun || !modalOpen(els.scanModal)) return;
+      setScanError("That file is not a readable image. Choose a PNG or JPEG screenshot of the QR code.");
+    };
+    img.src = url;
   }
 
   /* ---------------------------------------------------------------------
@@ -1625,6 +1724,12 @@
 
     els.scanClose.addEventListener("click", closeScanner);
     els.scanCancel.addEventListener("click", closeScanner);
+    els.scanPickBtn.addEventListener("click", function () { els.scanFile.click(); });
+    els.scanFile.addEventListener("change", function () {
+      var file = els.scanFile.files && els.scanFile.files[0];
+      els.scanFile.value = "";
+      if (file) decodeScanImage(file);
+    });
     els.scanModal.addEventListener("click", function (event) {
       if (event.target === els.scanModal) closeScanner();
     });
@@ -1636,14 +1741,14 @@
       var copyBtn = target.closest("[data-o1-copy]");
       if (copyBtn) { copyFrom(copyBtn.dataset.o1Copy, copyBtn); return; }
       if (target.closest("#o1ScanReplyBtn")) {
-        openScanner("Scan reply QR code", "Point the camera at the reply QR code on your friend's device.", "answer", function (parsed) {
+        openScanner("Scan reply QR code", "Point the camera at the reply QR code, or choose a QR image.", "answer", function (parsed) {
           acceptAnswer(parsed.payload);
         });
         return;
       }
       if (target.closest("#o1ConnectBtn")) { connectFromPastedAnswer(); return; }
       if (target.closest("#o1ScanHostBtn")) {
-        openScanner("Scan host QR code", "Point the camera at the QR code on the host's device.", "offer", function (parsed) {
+        openScanner("Scan host QR code", "Point the camera at the host's QR code, or choose a QR image.", "offer", function (parsed) {
           beginGuest(parsed.payload);
         });
         return;
@@ -1743,7 +1848,7 @@
       "o1BottomName", "o1BottomColor", "o1BottomTag",
       "o1UndoBtn", "o1FlipBtn", "o1ResignBtn", "o1LeaveBtn",
       "o1PairModal", "o1PairDialog", "o1ScanModal", "o1ScanTitle", "o1ScanHint", "o1ScanError", "o1ScanVideo",
-      "o1ScanClose", "o1ScanCancel", "o1PromoModal", "o1PromoOptions", "o1PromoCancel",
+      "o1ScanClose", "o1ScanCancel", "o1ScanPickBtn", "o1ScanFile", "o1PromoModal", "o1PromoOptions", "o1PromoCancel",
       "o1UndoModal", "o1UndoAccept", "o1UndoDecline", "o1ResultModal", "o1ResultTitle", "o1ResultMessage",
       "o1AgainBtn", "o1ResultLeaveBtn"
     ].forEach(function (id) { els[id] = $(id); });
@@ -1768,6 +1873,8 @@
     els.scanModal = els.o1ScanModal;
     els.scanClose = els.o1ScanClose;
     els.scanCancel = els.o1ScanCancel;
+    els.scanPickBtn = els.o1ScanPickBtn;
+    els.scanFile = els.o1ScanFile;
     els.promoModal = els.o1PromoModal;
     els.promoOptions = els.o1PromoOptions;
     els.promoCancel = els.o1PromoCancel;
