@@ -1,29 +1,56 @@
-# Chess Arena — Offline 1v1 add-on
+# Set up Offline 1v1 on Chess Arena
 
-A drop-in add-on for the existing Chess Arena Cloudflare Worker site. It adds an
-**Offline 1v1** tab to the site. Two devices on the same Wi-Fi or hotspot pair
-with QR codes and play chess over a direct WebRTC data channel. A QR code can be
-scanned with a camera or picked from a screenshot image, and copy-and-paste
-codes work too, so no camera is required. Pairing and moves go straight between
-the two devices: there is no game server, no account, and no internet connection
-during pairing or play.
+This file is the setup prompt for the agent that manages the Chess Arena
+Cloudflare Worker.
 
-This repository is **not** a standalone site. It holds the add-on bundle and its
-readable source so another agent can copy one file into the Worker and add one
-script tag.
+Set up the Offline 1v1 add-on on the existing Chess Arena Cloudflare Worker at
+https://chessarena.adipatel03.workers.dev/.
 
-## Add it to the Cloudflare Worker
+You need access to the Cloudflare account that owns this Worker and permission
+to deploy it. If you cannot access the Worker, stop and report that.
 
-1. Copy `offline1v1.js` from this repository into the Worker's static assets
-   folder, next to `script.js`.
-2. In `index.html`, add this line next to the existing scripts. Putting it
-   **before** `script.js` is recommended:
+Source repo: https://github.com/Arnsgaming8/chess-arena-offline-1v1
+
+This repo is **not** a standalone site. Do not deploy the repo root as a new
+site. Only add its bundle file to the existing Chess Arena Worker. Do not
+replace `index.html`, `style.css`, `bot.js`, or `script.js` with files from this
+repo.
+
+## Steps
+
+1. Pull the code from the repo. Clone it or download the bundle file from
+   `main`:
+
+   https://raw.githubusercontent.com/Arnsgaming8/chess-arena-offline-1v1/refs/heads/main/offline1v1.js
+
+2. Check that `offline1v1.js` is 293,687 bytes with SHA-256:
+   `cb79182e645d29c9d1676901469978f7b55464bcb543a8470d6832887ef28fa0`
+
+   On Linux:
+
+   ```bash
+   curl -fsSL -o offline1v1.js https://raw.githubusercontent.com/Arnsgaming8/chess-arena-offline-1v1/refs/heads/main/offline1v1.js
+   wc -c offline1v1.js
+   sha256sum offline1v1.js
+   ```
+
+   On macOS, run `shasum -a 256 offline1v1.js` in place of `sha256sum offline1v1.js`.
+
+3. Open the Cloudflare Worker project that serves
+   https://chessarena.adipatel03.workers.dev/. Find the folder that contains
+   `index.html` and `script.js`.
+
+4. Copy `offline1v1.js` into that same folder, next to `script.js`. Do not
+   rename it.
+
+5. In `index.html`, add this line before
+   `<script src="script.js"></script>`:
 
    ```html
    <script src="offline1v1.js"></script>
    ```
 
-   Example ending of `index.html`:
+   For example:
 
    ```html
    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
@@ -32,162 +59,39 @@ script tag.
    <script src="script.js"></script>
    ```
 
-3. Deploy the Worker. No other Worker, HTML, or CSS changes are needed.
+   Keep all other tags and files unchanged. Putting the line before `script.js`
+   also makes the bundled `chess.js` fallback work if the cdnjs request fails.
 
-The bundle defines `Chess` (chess.js 0.10.3). Loading it before `script.js`
-means the site's own `if (typeof Chess === "undefined")` check still passes if
-the existing cdnjs request fails, so the page keeps working without that CDN.
-The tag also works after `script.js`; the two script orders were both tested.
+6. Deploy the Worker. Do not change any other site behavior, styles, or files.
 
-The add-on uses the site's existing `show()` view switching, CSS variables,
-`.view`/`.hero`/`.card`/`.cta`/`.ghost`/`.modal`/`.dialog` styles, board styles,
-and theme selector. It adds its own `Offline 1v1` nav button, `#v-offline` view,
-modals, and `<style id="o1-style">`.
+7. Verify the deployment:
 
-## How to play
+   - `GET https://chessarena.adipatel03.workers.dev/offline1v1.js` returns 200,
+     `Content-Type` JavaScript, and size 293,687 bytes.
+   - The live page HTML contains the `offline1v1.js` script tag.
+   - The live page loads without errors. A new "Offline 1v1" tab appears in the
+     navigation.
+   - Existing pages still work (Home, Play, theme switch).
 
-Both devices open the Chess Arena page and choose **Offline 1v1**.
+8. Test on two devices on the same Wi-Fi or hotspot:
 
-1. **Host:** pick White or Black, then choose **Create host code** (or
-   **Host as …** in the hero). A QR code and a copyable invite code appear.
-2. **Guest:** choose **Join a game**, then **Scan host QR code**. Point the
-   camera at the host's QR code, or choose **Choose QR image** and pick a
-   screenshot of the host's QR code. Under **No camera? Copy the invite code**,
-   the guest can also paste the invite text instead.
-3. **Guest:** show the reply QR code. The host can scan it with a camera, choose
-   **Scan reply QR** and pick a screenshot of it, or paste the reply text.
-4. **Host:** the devices connect directly and the game starts.
+   - Device A: open Offline 1v1, choose a side, click **Create host code**. A
+     QR code appears.
+   - Device B: open Offline 1v1, click **Join a game**, then **Scan host QR
+     code**. Scan the QR with the camera, OR click **Choose QR image** and pick
+     a screenshot of it, OR paste the invite code.
+   - Device B shows a reply QR code. Device A scans it, clicks **Choose QR
+     image** and picks a screenshot of it, OR pastes the reply code.
+   - Both devices enter the chess game. Make moves on both sides and confirm
+     they sync.
+   - The camera is optional. Two QR steps are required because browsers cannot
+     connect offline with only one QR scan.
 
-**Why two QR codes?** A browser cannot open a direct device-to-device link from
-one QR scan alone without a server to carry the reply. Offline pairing needs
-the short reply step: host invite → guest scan → guest reply → host scan. Each
-scan can use a camera or a shared QR image, so no camera is needed.
+9. Confirm offline play: load both pages fully first. Then disconnect internet
+   access, but keep both devices on the same Wi-Fi or hotspot (for example, a
+   hotspot with no mobile data). Pair with QR images or codes and make a move.
+   No internet connection is needed during pairing or play.
 
-The guest plays the other side. Both devices must be on the same Wi-Fi or
-hotspot.
-
-### Game controls
-
-- Click/tap a piece, then a highlighted destination. Legal moves, captures,
-  castling, en passant, check/checkmate, stalemate, and draw rules are handled by
-  chess.js 0.10.3.
-- Pawn promotion opens a picker for queen, rook, bishop, or knight. Closing the
-  picker without choosing leaves the position unchanged.
-- **Undo** asks the opponent to take back your last move. The opponent accepts
-  or declines; undo also removes any moves played after it.
-- **Flip board** changes only your own view.
-- **Move history** shows SAN moves.
-- **Resign** asks for confirmation, then ends the game for both players.
-- **Play again** appears on the result screen. Both players must agree; a
-  rematch starts a fresh game with colors swapped.
-- **Leave game**, the nav guard, or switching view asks for confirmation during
-  a live game. The other player sees **Opponent left** (or **Connection ended**
-  if the link drops), with no winner awarded.
-- To pair without a camera, take a screenshot of the QR code and send it to the
-  other device (for example by AirDrop, Quick Share, Bluetooth, or a file
-  transfer), then choose **Choose QR image** in the scan window. Full-page
-  screenshots also work. The text codes are another camera-free option.
-- After a game ends, the result stays on screen if the opponent leaves or the
-  link drops. **Play again** is hidden, and the result notes that a rematch is
-  not available.
-- Dialogs keep keyboard focus inside the open dialog, make the page behind it
-  inactive, and return focus to the button that opened the dialog.
-- The board uses the existing site's Green, Brown, Blue, Slate, and Rose theme
-  colors.
-- Out of scope for this core build: clocks, ratings, accounts, coach, spectating.
-
-## How pairing works
-
-- Uses `RTCPeerConnection({ iceServers: [] })` with an ordered, reliable data
-  channel. No STUN, TURN, HTTP, or other network service is contacted.
-- Each side gathers local ICE candidates before creating its code. The code is
-  a compact payload `{ v: 1, t: "offer" | "answer", c?: "w" | "b", s: sdp }`,
-  compressed with pako deflate level 9 and encoded as base64url:
-  - Host invite: `CA1:O:<base64url>`
-  - Guest reply: `CA1:A:<base64url>`
-- Codes are about 580–600 characters. Each QR image is generated locally at
-  480 px, and the same code is always available as text for copy/paste.
-- There is no short numeric code because a short code would need a rendezvous
-  server. The QR code and copyable text are the complete pairing exchange.
-- Browser caveat: browsers that hide local IP addresses (Chrome/Edge, Safari)
-  put `.local` mDNS host candidates in the SDP. Devices on the same Wi-Fi or
-  hotspot resolve these through local mDNS. Networks that block multicast/mDNS
-  or client-to-client traffic can stop a direct link from opening.
-- Pairing is trust-based and not secret: anyone who can see the QR/code before
-  pairing could act as the other player. The data channel itself uses WebRTC's
-  normal DTLS encryption.
-
-## Requirements and limits
-
-- A current browser with WebRTC data channels (Chrome, Edge, Firefox, Safari)
-  on both devices, on the same local network.
-- Camera scanning is optional and needs HTTPS (the Cloudflare Worker URL is
-  HTTPS) and camera permission. If the camera is blocked or missing, choose a
-  QR image or paste the codes instead; the scan window shows the QR image
-  button when no camera is available.
-- Both devices must load the page first. After the page has loaded, pairing and
-  play make zero HTTP requests; the local fixture server was stopped in tests
-  before pairing and the full match still ran.
-- Leaving or losing the connection ends the game without awarding a win.
-- Undo and rematch require both players.
-- Clock/rating integration, reconnect/resume, spectators, and multi-game
-  sessions are not included.
-
-## Files
-
-| Path | Purpose |
-| --- | --- |
-| `offline1v1.js` | Built drop-in bundle (all four libraries + add-on, about 294 KB). This is the file to copy into the Worker. |
-| `src/offline1v1.src.js` | Readable add-on source (UI, styles, pairing, QR camera/image scanner, game logic). |
-| `src/vendor/chess.min.js` | chess.js 0.10.3 (BSD-2-Clause) — rules engine and fallback global `Chess`. |
-| `src/vendor/qrcode.min.js` | qrcodejs 1.0.0 (MIT) — QR generation. |
-| `src/vendor/pako.min.js` | pako 2.1.0 (MIT AND Zlib) — pairing code compression. |
-| `src/vendor/jsQR.min.js` | jsQR 1.4.0 (Apache-2.0) — QR scanning. |
-| `scripts/build.mjs` | Rebuilds `offline1v1.js` from `src/` (no npm dependencies). |
-| `THIRD_PARTY_NOTICES.md` | Library versions, sources, and full license texts. |
-
-Rebuild the bundle after editing `src/offline1v1.src.js`:
-
-```bash
-node scripts/build.mjs
-```
-
-Node 18 or newer is enough; the build script uses only Node built-ins.
-
-## Verification notes
-
-The add-on was tested locally with two Chromium pages (host and guest, desktop
-and mobile viewports) against the current live Chess Arena `index.html`,
-`style.css`, `bot.js`, and `script.js`, served by the Cloudflare Workers static
-assets runtime (`wrangler dev` / workerd). In that runtime, `offline1v1.js` was
-served with the JavaScript MIME type and a `CF-Cache-Status` header, and
-`wrangler deploy --dry-run` passed on the same static assets folder. Covered:
-QR generation and jsQR decoding of the rendered QR images; pairing with QR
-images chosen from JPEG screenshots (including full-page screenshots) on a
-device with `navigator.mediaDevices` removed, so no camera exists; the live
-camera scanner path with a synthetic camera stream (including wrong QR, wrong
-code type, non-image file, blank image, and stream stop); copy/paste pairing;
-loading the add-on before or after `script.js`; cdnjs blocked with the bundled
-`Chess` fallback; zero HTTP requests after load; and pairing plus moves after
-the local server was stopped. Also checked: legal/illegal moves, castling,
-captures, promotion picker and cancel, undo accept/decline (including an undo
-request that arrives while a promotion picker is open), flip, resign,
-checkmate, stalemate draw, rematch with color swap, leave/opponent-left (during
-a live game and after a finished game, including preserving the result and
-hiding rematch), nav-leave guard, dialog focus trap and focus return, existing
-site navigation and theme switching, and layout checks from 320 px to 1440 px.
-
-A temporary Worker deployed on Cloudflare's edge, serving the same live site
-files plus `offline1v1.js`, also passed an end-to-end test: page load returned
-`server: cloudflare`, the bundle was served as JavaScript with the expected
-size, pairing worked from QR screenshots without a camera, moves synced both
-ways, and both pages made zero HTTP requests after load.
-
-Not verified here: real phones on a real Wi-Fi/hotspot, real camera hardware,
-Firefox/Safari, and a deployment into the existing Chess Arena Worker
-(`adipatel03`).
-
-**Headless test note:** in a headless container with no mDNS responder, launch
-Chromium with `--disable-features=WebRtcHideLocalIpsWithMdns` when testing
-pairing so ICE uses the container IP instead of `.local`. This is only a test
-environment flag; it is not needed by the add-on or the site.
+If anything fails, roll back by removing the script tag and `offline1v1.js`,
+then redeploy the previous working Worker. Report the deployment result, the
+live URL, and which checks passed or failed.
