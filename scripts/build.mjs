@@ -1,4 +1,6 @@
-import { readFile, writeFile, stat } from "node:fs/promises";
+import { readFile, writeFile, copyFile, stat } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { deflateRawSync } from "node:zlib";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -53,5 +55,107 @@ const sections = [
 
 const outFile = path.join(root, "offline1v1.js");
 await writeFile(outFile, sections.join("\n"), "utf8");
-const info = await stat(outFile);
-console.log(`Built offline1v1.js (${info.size} bytes)`);
+const bundle = await readFile(outFile);
+const bundleHash = createHash("sha256").update(bundle).digest("hex");
+console.log(`Built offline1v1.js (${bundle.length} bytes, sha256 ${bundleHash})`);
+
+// Ready-to-import static site files for the Cloudflare Worker.
+const siteDir = path.join(root, "site");
+const siteBundle = path.join(siteDir, "offline1v1.js");
+await copyFile(outFile, siteBundle);
+
+const SITE_FILES = ["index.html", "offline1v1.js", "style.css", "bot.js", "script.js"];
+const indexHtml = await readFile(path.join(siteDir, "index.html"), "utf8");
+if (!indexHtml.includes('<script src="offline1v1.js"></script>')) {
+  throw new Error("site/index.html is missing the offline1v1.js script tag");
+}
+
+const CRC_TABLE = new Uint32Array(256);
+for (let n = 0; n < 256; n++) {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  CRC_TABLE[n] = c >>> 0;
+}
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (const byte of buf) c = CRC_TABLE[(c ^ byte) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+// Fixed timestamp keeps the zip byte-for-byte reproducible (2026-12-28 00:00 UTC).
+const DOS_TIME = 0;
+const DOS_DATE = ((2026 - 1980) << 9) | (12 << 5) | 28;
+
+function makeZip(entries) {
+  const parts = [];
+  const central = [];
+  let offset = 0;
+
+  for (const { name, data } of entries) {
+    const nameBuf = Buffer.from(name, "utf8");
+    const deflated = deflateRawSync(data, { level: 9 });
+    const useDeflate = deflated.length < data.length;
+    const body = useDeflate ? deflated : data;
+    const method = useDeflate ? 8 : 0;
+    const crc = crc32(data);
+
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0, 6);
+    local.writeUInt16LE(method, 8);
+    local.writeUInt16LE(DOS_TIME, 10);
+    local.writeUInt16LE(DOS_DATE, 12);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(body.length, 18);
+    local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(nameBuf.length, 26);
+    local.writeUInt16LE(0, 28);
+
+    const cd = Buffer.alloc(46);
+    cd.writeUInt32LE(0x02014b50, 0);
+    cd.writeUInt16LE(0x0314, 4);
+    cd.writeUInt16LE(20, 6);
+    cd.writeUInt16LE(0, 8);
+    cd.writeUInt16LE(method, 10);
+    cd.writeUInt16LE(DOS_TIME, 12);
+    cd.writeUInt16LE(DOS_DATE, 14);
+    cd.writeUInt32LE(crc, 16);
+    cd.writeUInt32LE(body.length, 20);
+    cd.writeUInt32LE(data.length, 24);
+    cd.writeUInt16LE(nameBuf.length, 28);
+    cd.writeUInt16LE(0, 30);
+    cd.writeUInt16LE(0, 32);
+    cd.writeUInt16LE(0, 34);
+    cd.writeUInt16LE(0, 36);
+    cd.writeUInt32LE((0o100644 << 16) >>> 0, 38);
+    cd.writeUInt32LE(offset, 42);
+
+    parts.push(local, nameBuf, body);
+    central.push(cd, nameBuf);
+    offset += local.length + nameBuf.length + body.length;
+  }
+
+  const centralBuf = Buffer.concat(central);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(0, 4);
+  eocd.writeUInt16LE(0, 6);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(centralBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  eocd.writeUInt16LE(0, 20);
+  return Buffer.concat([...parts, centralBuf, eocd]);
+}
+
+const entries = [];
+for (const name of SITE_FILES) {
+  entries.push({ name, data: await readFile(path.join(siteDir, name)) });
+}
+const zipFile = path.join(root, "chess-arena-worker.zip");
+const zip = makeZip(entries);
+await writeFile(zipFile, zip);
+const zipInfo = await stat(zipFile);
+console.log(`Copied offline1v1.js to site/offline1v1.js`);
+console.log(`Built chess-arena-worker.zip (${zipInfo.size} bytes, ${SITE_FILES.length} files)`);

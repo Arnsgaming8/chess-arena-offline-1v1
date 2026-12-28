@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chess Arena</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="top">
+    <div class="logo" id="logo">♟ Chess <b>Arena</b></div>
+
+    <nav id="nav">
+      <button data-view="home" class="on">Home</button>
+      <button data-view="play">Play</button>
+      <button data-view="ratings">Ratings</button>
+      <button data-view="challenges">Challenges</button>
+      <button data-view="practice">Practice</button>
+    </nav>
+
+    <div class="tools">
+      <select id="theme">
+        <option value="">Green board</option>
+        <option value="brown">Brown board</option>
+        <option value="blue">Blue board</option>
+        <option value="slate">Slate board</option>
+        <option value="rose">Rose board</option>
+      </select>
+      <button class="ghost" id="accountBtn">Log in / Sign up</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="view" id="v-home">
+      <div class="hero">
+        <div>
+          <div class="eyebrow">WELCOME TO CHESS ARENA</div>
+          <h1>Think. Play. Improve.</h1>
+          <p>Challenge chess bots, practice tactics, track your ratings, and play with a friend.</p>
+          <div class="row">
+            <button class="cta" data-open="play">Play chess</button>
+            <button class="ghost" data-open="practice">Practice</button>
+          </div>
+        </div>
+        <div class="hero-piece">♟</div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h2>Your profile</h2>
+          <div id="playerSummary"></div>
+        </div>
+        <div class="card">
+          <h2>Recent games</h2>
+          <div id="recentGames">No completed games yet.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view off" id="v-play">
+      <h1>Play chess</h1>
+      <div class="card">
+        <h2>Choose your opponent</h2>
+        <div id="opponentChoices" class="choice-grid"></div>
+      </div>
+
+      <div class="card">
+        <h2>Game settings</h2>
+        <div class="form-grid">
+          <label>Play as
+            <select id="playColor">
+              <option value="w">White</option>
+              <option value="b">Black</option>
+              <option value="r">Random</option>
+            </select>
+          </label>
+
+          <label>Difficulty
+            <select id="difficulty">
+              <option value="easy">Easy</option>
+              <option value="normal" selected>Normal</option>
+              <option value="hard">Hard</option>
+            </select>
+          </label>
+
+          <label>Time control
+            <select id="timeControl">
+              <option value="0">Unlimited</option>
+              <option value="1">1 minute</option>
+              <option value="3">3 minutes</option>
+              <option value="5" selected>5 minutes</option>
+              <option value="10">10 minutes</option>
+              <option value="15">15 minutes</option>
+            </select>
+          </label>
+        </div>
+        <button class="cta wide" id="startGame">Start game</button>
+      </div>
+    </section>
+
+    <section class="view off" id="v-ratings">
+      <h1>Your ratings</h1>
+      <div id="ratingTiles" class="tiles"></div>
+      <p class="muted">Ratings are stored locally on this device.</p>
+    </section>
+
+    <section class="view off" id="v-challenges">
+      <h1>Bot challenges</h1>
+      <p>Challenge opponents with different playing strengths.</p>
+      <div id="challengeList"></div>
+    </section>
+
+    <section class="view off" id="v-practice">
+      <h1>Practice center</h1>
+      <div class="grid2">
+        <div class="card">
+          <h2>Free practice</h2>
+          <p>Play without changing your rating.</p>
+          <button class="cta" data-practice="free">Start practice</button>
+        </div>
+        <div class="card">
+          <h2>Coach practice</h2>
+          <p>Get tips and feedback while playing.</p>
+          <button class="cta" data-practice="coach">Practice with coach</button>
+        </div>
+        <div class="card">
+          <h2>Position review</h2>
+          <p>Practice thinking about your moves.</p>
+          <button class="cta" data-practice="review">Start review</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view off" id="v-game">
+      <h1>Chess game</h1>
+
+      <div class="game-layout">
+        <div class="board-column">
+          <div class="player-strip" id="topPlayer">
+            <span class="avatar">♟</span>
+            <div><b>Opponent</b><small>Player</small></div>
+            <span class="clock" id="blackClock">5:00</span>
+          </div>
+
+          <div id="board" aria-label="Chess board"></div>
+
+          <div class="player-strip" id="bottomPlayer">
+            <span class="avatar">♙</span>
+            <div><b>You</b><small>Player</small></div>
+            <span class="clock" id="whiteClock">5:00</span>
+          </div>
+        </div>
+
+        <aside class="game-sidebar">
+          <div class="status" id="gameStatus">White to move</div>
+
+          <div class="card">
+            <h2>Game controls</h2>
+            <div class="action-grid">
+              <button id="undoBtn">↶ Undo</button>
+              <button id="restartBtn">↻ Restart</button>
+              <button id="flipBtn">⇅ Flip board</button>
+              <button id="hintBtn">💡 Hint</button>
+              <button id="resignBtn">Resign</button>
+              <button data-open="play">New game</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Move history</h2>
+            <ol id="moveList" class="move-list"></ol>
+          </div>
+
+          <div class="card" id="coachPanel">
+            <h2>Coach feedback</h2>
+            <div id="coachChat" class="coach-chat"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- Account modal -->
+  <div class="modal off" id="authModal">
+    <form class="dialog" id="authForm">
+      <button type="button" class="modal-close" id="closeAuth">×</button>
+      <h2 id="authTitle">Create your account</h2>
+      <p class="muted">Create a profile to save your ratings on this browser.</p>
+
+      <label>Username
+        <input id="username" required minlength="3" maxlength="18">
+      </label>
+
+      <label id="email">Email address (optional)
+        <input id="emailAddress" type="email" placeholder="you@example.com">
+      </label>
+
+      <label>Password
+        <input id="password" type="password" required minlength="6">
+      </label>
+
+      <div class="error" id="authError"></div>
+      <button class="cta" id="authSubmit" type="submit">Create account</button>
+      <button class="text-button" id="switchAuth" type="button">Already have an account? Log in</button>
+    </form>
+  </div>
+
+  <!-- Promotion modal -->
+  <div class="modal off" id="promotionModal">
+    <div class="dialog">
+      <h2>Promote your pawn</h2>
+      <div class="promotion-options" id="promotionOptions">
+        <button data-piece="q">♕</button>
+        <button data-piece="r">♖</button>
+        <button data-piece="b">♗</button>
+        <button data-piece="n">♘</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game result modal -->
+  <div class="modal off" id="resultModal">
+    <div class="dialog">
+      <h2 id="resultTitle">Game over</h2>
+      <p id="resultMessage"></p>
+      <button class="cta" id="resultNewGame">Play again</button>
+      <button class="ghost" id="resultHome">Home</button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <script src="bot.js"></script>
+  <script src="offline1v1.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
