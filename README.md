@@ -10,6 +10,12 @@ https://chessarena.adipatel03.workers.dev/:
 3. Open **Deployments** and choose **Upload static files**.
 4. Drop in `chess-arena-worker.zip` and select **Deploy**.
 
+The host side is picked at random, and the guest gets the other side.
+
+Both devices must be on the same Wi-Fi or hotspot. Internet is needed to open
+the page from Cloudflare. After both devices have the page open, pairing and
+play need no internet. No accounts and no game server are used.
+
 The zip has all five site files at the top level. `index.html` already loads
 `offline1v1.js`, so no code edits are needed.
 

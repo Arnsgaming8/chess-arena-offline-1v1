@@ -68,8 +68,6 @@
     "#v-offline .o1-setup-card{display:flex;flex-direction:column;gap:8px;margin:0}",
     "#v-offline .o1-setup-card p{margin:0;color:var(--muted);line-height:1.55}",
     "#v-offline .o1-setup-card .o1-card-icon{font-size:1.9rem;line-height:1;width:48px;height:48px;border-radius:14px;background:var(--bg2);display:grid;place-items:center}",
-    "#v-offline .o1-select-label{display:flex;flex-direction:column;gap:7px;color:var(--muted);font-size:.9rem;font-weight:650;margin-top:4px}",
-    "#v-offline .o1-select-label select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:11px}",
     "#v-offline .o1-setup-card .wide{margin-top:8px}",
     "#v-offline .o1-small{font-size:.86rem}",
     "#v-offline .o1-footnote{margin:14px 0 0}",
@@ -139,8 +137,8 @@
     '    <div class="hero">',
     '      <div>',
     '        <div class="eyebrow">OFFLINE 1V1</div>',
-    '        <h1 id="o1Title">Two devices. One board. No internet.</h1>',
-    '        <p>Play a friend on the same Wi-Fi or hotspot. Pair with a QR code, then play chess directly between your devices. No accounts and no game server.</p>',
+    '        <h1 id="o1Title">Two devices. One board. No game server.</h1>',
+    '        <p>Play a friend on the same Wi-Fi or hotspot. Pair with a QR code, then play chess directly between your devices. No accounts and no game server. Internet is only needed to open this page.</p>',
     '        <div class="row">',
     '          <button class="cta" id="o1HostBtn" type="button">♔ Host a game</button>',
     '          <button class="ghost" id="o1JoinBtn" type="button">♚ Join a game</button>',
@@ -152,17 +150,14 @@
     '      <div class="card o1-setup-card">',
     '        <div class="o1-card-icon" aria-hidden="true">📡</div>',
     '        <h2>Host a game</h2>',
-    '        <p>Create a pairing code and show it to your friend. Pick the side you want to play. The guest takes the other side.</p>',
-    '        <label class="o1-select-label" for="o1HostColor">Play as',
-    '          <select id="o1HostColor"><option value="w">White</option><option value="b">Black</option></select>',
-    '        </label>',
+    '        <p>Create a pairing code and show it to your friend. Your side is picked at random. The guest takes the other side.</p>',
     '        <button class="cta wide" id="o1HostBtn2" type="button">Create host code</button>',
     '      </div>',
     '      <div class="card o1-setup-card">',
     '        <div class="o1-card-icon" aria-hidden="true">📲</div>',
     '        <h2>Join a game</h2>',
     '        <p>Scan the host\'s QR code with your camera, or pick a screenshot of it. No camera? Paste the host\'s code. Then show your reply to the host.</p>',
-    '        <p class="muted o1-small">Both devices must be on the same Wi-Fi or hotspot.</p>',
+    '        <p class="muted o1-small">Both devices must be on the same Wi-Fi or hotspot. Internet is only needed to open this page.</p>',
     '        <button class="cta wide" id="o1JoinBtn2" type="button">Join with QR or text code</button>',
     '      </div>',
     '    </div>',
@@ -173,7 +168,7 @@
     '        <div class="o1-step"><span class="o1-step-icon" aria-hidden="true">2️⃣</span><b>Guest scans or picks the QR</b><small>The guest scans it with a camera or picks a screenshot. Then the guest shows a reply QR.</small></div>',
     '        <div class="o1-step"><span class="o1-step-icon" aria-hidden="true">3️⃣</span><b>Host scans or picks the reply</b><small>The host scans it or picks a screenshot. The devices connect directly.</small></div>',
     '      </div>',
-    '      <p class="muted o1-small o1-footnote">No game data goes to a server. The devices use a direct WebRTC link on the same Wi-Fi or hotspot. No internet is needed to pair or play. Scan with a camera or pick a QR image; copy-and-paste codes work without a camera.</p>',
+    '      <p class="muted o1-small o1-footnote">No game data goes to a server. The devices use a direct WebRTC link on the same Wi-Fi or hotspot. Internet is only needed to open this page. After both devices have it open, pairing and play need no internet. Scan with a camera or pick a QR image; copy-and-paste codes work without a camera.</p>',
     '    </div>',
     '  </div>',
     '  <div id="o1Game" class="off">',
@@ -214,7 +209,7 @@
     '        <div class="card">',
     '          <h2>Connection</h2>',
     '          <p class="o1-conn"><span class="o1-dot" aria-hidden="true"></span><b>Direct device link</b></p>',
-    '          <p class="muted o1-small">Moves travel straight between the two devices on this Wi-Fi or hotspot. No internet is used during the game.</p>',
+    '          <p class="muted o1-small">Moves travel straight between the two devices on this Wi-Fi or hotspot. After both devices have this page open, the game uses no internet.</p>',
     '        </div>',
     '      </aside>',
     '    </div>',
@@ -546,7 +541,7 @@
       '<textarea class="o1-code" id="o1OfferInput" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="CA1:O:..." aria-label="Host invite code"></textarea>' +
       '<div class="error" id="o1PairError" role="alert"></div>' +
       '<button type="button" class="ghost" id="o1JoinContinueBtn">Continue with pasted code</button>' +
-      '<div class="o1-pair-foot"><span class="o1-wait">No internet is used for pairing.</span><button type="button" class="text-button" data-o1-close-pair>Cancel</button></div>'
+      '<div class="o1-pair-foot"><span class="o1-wait">After this page is open, pairing uses no internet.</span><button type="button" class="text-button" data-o1-close-pair>Cancel</button></div>'
     );
     focusPairTitle();
   }
@@ -950,8 +945,8 @@
       focusPairTitle();
       return;
     }
-    var hostColor = els.hostColor.value === "b" ? "b" : "w";
     var run = cancelPairing();
+    var hostColor = Math.random() < 0.5 ? "w" : "b";
     state.role = "host";
     state.phase = "connecting";
     state.hostColor = hostColor;
@@ -1691,7 +1686,6 @@
     els.hostBtn2.addEventListener("click", hostGame);
     els.joinBtn.addEventListener("click", function () { cancelPairing(); renderJoinEntry(); });
     els.joinBtn2.addEventListener("click", function () { cancelPairing(); renderJoinEntry(); });
-    els.hostColor.addEventListener("change", syncHostLabels);
 
     els.board.addEventListener("click", onBoardClick);
     els.undoBtn.addEventListener("click", requestUndo);
@@ -1834,15 +1828,9 @@
     });
   }
 
-  function syncHostLabels() {
-    var color = els.hostColor.value === "b" ? "Black" : "White";
-    if (els.hostBtn) els.hostBtn.textContent = "♔ Host as " + color;
-    if (els.hostBtn2) els.hostBtn2.textContent = "Create " + color + " host code";
-  }
-
   function cacheEls() {
     [
-      "v-offline", "o1Setup", "o1Game", "o1HostColor", "o1HostBtn", "o1JoinBtn", "o1HostBtn2", "o1JoinBtn2",
+      "v-offline", "o1Setup", "o1Game", "o1HostBtn", "o1JoinBtn", "o1HostBtn2", "o1JoinBtn2",
       "offlineBoard", "o1Moves", "o1Status", "o1Notice", "o1LinkChip",
       "o1TopName", "o1TopColor", "o1TopTag",
       "o1BottomName", "o1BottomColor", "o1BottomTag",
@@ -1859,7 +1847,6 @@
     els.linkChip = els.o1LinkChip;
     els.setup = els.o1Setup;
     els.game = els.o1Game;
-    els.hostColor = els.o1HostColor;
     els.hostBtn = els.o1HostBtn;
     els.hostBtn2 = els.o1HostBtn2;
     els.joinBtn = els.o1JoinBtn;
@@ -1922,7 +1909,6 @@
       console.error("Chess Arena Offline 1v1: missing elements", missing);
       return;
     }
-    syncHostLabels();
     bindEvents();
     updateControls();
   }
