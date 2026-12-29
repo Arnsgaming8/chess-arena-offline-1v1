@@ -1,6 +1,6 @@
 # Chess Arena Offline 1v1
 
-**[Download chess-arena-worker.zip](https://raw.githubusercontent.com/Arnsgaming8/chess-arena-offline-1v1/main/chess-arena-worker.zip)**
+**[Download chess-arena-offline-v2.zip](https://raw.githubusercontent.com/Arnsgaming8/chess-arena-offline-1v1/main/chess-arena-offline-v2.zip)**
 
 Upload the zip to the existing Chess Arena Worker at
 https://chessarena.adipatel03.workers.dev/:
@@ -8,7 +8,7 @@ https://chessarena.adipatel03.workers.dev/:
 1. Open Cloudflare **Workers & Pages**.
 2. Open the **chessarena** Worker.
 3. Open **Deployments** and choose **Upload static files**.
-4. Drop in `chess-arena-worker.zip` and select **Deploy**.
+4. Drop in `chess-arena-offline-v2.zip` and select **Deploy**.
 
 The host side is picked at random, and the guest gets the other side.
 
