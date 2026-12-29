@@ -1898,7 +1898,9 @@
     navBtn.id = "o1NavBtn";
     navBtn.dataset.view = "offline";
     navBtn.textContent = "Offline 1v1";
-    nav.appendChild(navBtn);
+    var playBtn = nav.querySelector('[data-view="play"]');
+    if (playBtn) nav.insertBefore(navBtn, playBtn);
+    else nav.appendChild(navBtn);
 
     main.insertAdjacentHTML("beforeend", VIEW_HTML);
     document.body.insertAdjacentHTML("beforeend", MODALS_HTML);
