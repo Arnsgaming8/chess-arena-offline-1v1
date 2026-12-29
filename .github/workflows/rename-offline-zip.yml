@@ -1,0 +1,45 @@
+name: Rename Offline Zip
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename zip and update README
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git mv chess-arena-worker.zip chess-arena-offline-v2.zip
+          cat > README.md <<'EOF'
+          # Chess Arena Offline 1v1
+          
+          **[Download chess-arena-offline-v2.zip](https://raw.githubusercontent.com/Arnsgaming8/chess-arena-offline-1v1/main/chess-arena-offline-v2.zip)**
+          
+          Upload the zip to the existing Chess Arena Worker at
+          https://chessarena.adipatel03.workers.dev/:
+          
+          1. Open Cloudflare **Workers & Pages**.
+          2. Open the **chessarena** Worker.
+          3. Open **Deployments** and choose **Upload static files**.
+          4. Drop in `chess-arena-offline-v2.zip` and select **Deploy**.
+          
+          The host side is picked at random, and the guest gets the other side.
+          
+          Both devices must be on the same Wi-Fi or hotspot. Internet is needed to open
+          the page from Cloudflare. After both devices have the page open, pairing and
+          play need no internet. No accounts and no game server are used.
+          
+          The zip has all five site files at the top level. `index.html` already loads
+          `offline1v1.js`, so no code edits are needed.
+          
+          Live site: https://chessarena.adipatel03.workers.dev/
+          EOF
+          git add README.md
+          git commit -m "Rename offline zip to chess-arena-offline-v2.zip"
+          git rm .github/workflows/rename-offline-zip.yml
+          git commit -m "Remove temporary rename workflow"
+          git push origin HEAD:main
