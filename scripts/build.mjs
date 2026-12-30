@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file) => readFile(path.join(root, file), "utf8");
+const ZIP_NAME = "chess-arena-admin-and-offline-v3.zip";
+const ZIP_URL = `https://raw.githubusercontent.com/Arnsgaming8/chess-arena-offline-1v1/main/${ZIP_NAME}`;
 
 const [chess, qrcode, pako, jsqr, app] = await Promise.all([
   read("src/vendor/chess.min.js"),
@@ -78,6 +80,10 @@ for (const script of ["offline1v1.js", "accounts.js", "admin-addon.js", "groups.
 const adminHtml = await readFile(path.join(siteDir, "admin/index.html"), "utf8");
 if (!adminHtml.includes('<script src="admin.js"></script>')) {
   throw new Error("site/admin/index.html is missing the admin.js script tag");
+}
+const readme = await read("README.md");
+if (!readme.includes(ZIP_URL) || !readme.includes(`\`${ZIP_NAME}\``)) {
+  throw new Error(`README.md must link to and name ${ZIP_NAME}`);
 }
 
 const CRC_TABLE = new Uint32Array(256);
@@ -163,9 +169,9 @@ const entries = [];
 for (const name of SITE_FILES) {
   entries.push({ name, data: await readFile(path.join(siteDir, name)) });
 }
-const zipFile = path.join(root, "chess-arena-offline-v2.zip");
+const zipFile = path.join(root, ZIP_NAME);
 const zip = makeZip(entries);
 await writeFile(zipFile, zip);
 const zipInfo = await stat(zipFile);
 console.log(`Copied offline1v1.js to site/offline1v1.js`);
-console.log(`Built chess-arena-offline-v2.zip (${zipInfo.size} bytes, ${SITE_FILES.length} files)`);
+console.log(`Built ${ZIP_NAME} (${zipInfo.size} bytes, ${SITE_FILES.length} files)`);
