@@ -3,9 +3,11 @@
 **[Download chess-arena-admin-and-offline-v3.zip](https://raw.githubusercontent.com/Arnsgaming8/chess-arena-offline-1v1/main/chess-arena-admin-and-offline-v3.zip)**
 
 This is the all-in-one zip: Chess Arena with the newer live UI (the "Make every
-move count" home page, dark mode, account button, coach cards, new bots), the
-admin panel, Offline 1v1, Groups and the Stockfish engine. Upload it to the
-existing Chess Arena Worker at https://chessarena.adipatel03.workers.dev/:
+move count" home page, the Coaches tab with the coach roster and coach tips,
+the updated bots), the admin panel, Offline 1v1, Groups and the Stockfish
+engine.
+Upload it to the existing Chess Arena Worker at
+https://chessarena.adipatel03.workers.dev/:
 
 1. Open Cloudflare **Workers & Pages**.
 2. Open the **chessarena** Worker.
@@ -25,17 +27,13 @@ existing Chess Arena Worker at https://chessarena.adipatel03.workers.dev/:
 
 ## UI update
 
-`index.html`, `style (2).css`, `bot.js` and `script.js` come from the newer
-live site at chessarena.adipatel03.workers.dev (the "Make every move count"
-home page, the account button and the coach cards). Those live files did not
-have the `#coachCards` box or the CSS for the account button and coach cards,
-so the new UI stopped with a script error on the live site. The zip adds those
-missing pieces so the new UI works. The zip also keeps the Offline 1v1 and
-Groups add-ons and the Groups hook in `script.js`.
-
-When this zip was built, the live Worker had gone back to the older UI files
-(the same files as the previous zip). This zip still carries the newer UI
-files, so uploading it gives the Worker the newer UI again.
+`index.html`, `style (2).css`, `bot.js` and `script.js` come from the live site
+at chessarena.adipatel03.workers.dev (UI tag `coach-roster-2`: the "Make
+every move count" home page, the Coaches tab with the coach roster, coach tips
+and the updated bots). The zip adds the Offline 1v1 and Groups add-ons, the Groups
+hook in `script.js`, the signed-in account button styles, and the Stockfish
+engine. The live site changes often. If its UI changes again, these files need
+another update.
 
 ## Stockfish engine
 

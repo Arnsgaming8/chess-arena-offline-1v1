@@ -66,7 +66,8 @@ function renderMenus() {
     : "No completed games yet.";
   $("#ratingTiles").innerHTML = ["bullet", "blitz", "rapid", "daily"].map(k => `<div class="tile"><small>${k}</small><br><strong>${p ? p.ratings[k] : "—"}</strong></div>`).join("");
   $("#challengeList").innerHTML = ladder.map(b => `<div class="challenge-card"><div class="bot-icon">${b.av}</div><div class="challenge-copy"><b>${b.name}</b><small>${b.role} · ~${b.elo} Elo</small><p>${p?.completed[b.id] ? "Completed ✓" : "Win to complete."}</p></div><button class="cta" data-challenge="${b.id}">Challenge</button></div>`).join("");
-  $("#coachCards").innerHTML = ROSTER.filter(b => b.coach).map(b => `<article class="coach-card"><div class="coach-card-top"><div class="coach-avatar" role="img" aria-label="${esc(b.name)}">${b.av}</div><div class="coach-card-name"><h2>${esc(b.name)}</h2><p>${esc(b.role)}</p></div></div><div class="coach-rating"><span>Playing strength</span><strong>~${b.elo}</strong></div><p class="coach-description">Play a full game and get move feedback, hints, and a post-game learning moment.</p><button class="cta" data-coach="${esc(b.id)}">Practice with ${esc(b.name.replace(/^Coach\s+/, ""))}</button></article>`).join("");
+  const coachCards = $("#coachCards");
+  if (coachCards) coachCards.innerHTML = ROSTER.filter(b => b.coach).sort((a, b) => a.elo - b.elo).map(b => `<article class="coach-card"><div class="coach-card-top"><div class="coach-avatar" role="img" aria-label="${esc(b.name)}">${b.av}</div><div class="coach-card-name"><h2>${esc(b.name)}</h2><p>${esc(b.role)} · ~${b.elo} Elo</p></div></div><p class="coach-focus">${esc(b.focus || "Play a game and learn from move-by-move feedback.")}</p><button class="cta" data-coach="${esc(b.id)}">Start a lesson game</button></article>`).join("");
   const completed = p ? ladder.filter(b => p.completed[b.id]).length : 0;
   const total = ROSTER.length;
   const percent = total ? Math.round(completed / total * 100) : 0;
@@ -87,6 +88,7 @@ function start(kind, color) {
   clocks = { w: minutes * 60, b: minutes * 60 };
   rated = !kind && !!me() && (mode === "bot" || (mode === "online" && !!opp?.rating));
   $("#coachPanel").classList.toggle("off", !bot);
+  $("#coachPanel h2").textContent = bot?.coach ? `${bot.name} · Coach` : "Opponent chat";
   $("#coachChat").innerHTML = "";
   if (bot) say("start");
   $("#resultModal").classList.add("off");
@@ -156,6 +158,23 @@ function say(key, best = "") {
   const p = document.createElement("p");
   p.textContent = `${bot.av} ${pick(line).replace("{best}", best)}`;
   $("#coachChat").append(p); $("#coachChat").scrollTop = 1e6;
+}
+function coachNote(text, label = "Coach tip") {
+  if (!bot?.coach || !text) return;
+  const p = document.createElement("p");
+  p.className = "coach-tip";
+  p.textContent = `${bot.av} ${label}: ${text}`;
+  $("#coachChat").append(p); $("#coachChat").scrollTop = 1e6;
+}
+function explainCoachMove(move) {
+  if (!move) return "Before moving, scan for checks, captures, and threats.";
+  if (move.san.startsWith("O-O")) return "Castling tucks your king away and brings a rook into the game.";
+  if (move.san.includes("+")) return "A check is forcing: your opponent must answer the king threat first.";
+  if (move.captured) return "You win material. Before capturing, check whether your piece can be recaptured.";
+  if (move.piece === "p" && ["e4", "d4", "e5", "d5"].includes(move.to)) return "A center pawn claims space and opens lines for your other pieces.";
+  if (move.piece === "n" || move.piece === "b") return "Developing a minor piece helps control the center and prepares your other pieces.";
+  if (move.piece === "k") return "Check whether your king is safe before moving it into the open.";
+  return "Look at your opponent's next check, capture, and threat before you choose.";
 }
 
 const VALUE = { p: 100, n: 320, b: 335, r: 500, q: 900, k: 0 };
@@ -415,7 +434,7 @@ function localJudge(fen, move) {
     const list = analyse(2);
     if (!list.length) return null;
     const played = list.find(x => sameMove(x.m, move));
-    return { loss: played ? Math.max(0, list[0].s - played.s) : null, bestSan: list[0].m.san };
+    return { loss: played ? Math.max(0, list[0].s - played.s) : null, bestSan: list[0].m.san, bestMove: list[0].m, played: played ? played.m : null };
   } finally { game = saved; }
 }
 async function judgeMove(fen, move) {
@@ -427,14 +446,14 @@ async function judgeMove(fen, move) {
     const best = await Stockfish.lines(fen, ENGINE_JUDGE);
     if (best.length) {
       let playedScore;
-      if (g.in_checkmate()) return { loss: 0, bestSan: best[0].move.san };
+      if (g.in_checkmate()) return { loss: 0, bestSan: best[0].move.san, bestMove: best[0].move, played: done };
       if (g.in_draw() || g.in_stalemate() || g.in_threefold_repetition()) playedScore = 0;
       else {
         const after = await Stockfish.lines(g.fen(), ENGINE_JUDGE);
         playedScore = -after[0].score;
         if (best[0].mate > 0 && after[0].mate < 0) playedScore = best[0].score;
       }
-      return { loss: Math.max(0, best[0].score - playedScore), bestSan: best[0].move.san };
+      return { loss: Math.max(0, best[0].score - playedScore), bestSan: best[0].move.san, bestMove: best[0].move, played: done };
     }
   } catch (e) { /* fall back to the built-in engine */ }
   return localJudge(fen, move);
@@ -528,6 +547,11 @@ function humanMove(move) {
     judgeMove(fen, before).then(v => {
       if (id !== run || !v || v.loss == null) return;
       say(coachVerdict(v.loss), v.bestSan);
+      if (v.bestMove && v.played) {
+        const explanationMove = v.loss > 20 ? v.bestMove : v.played;
+        const lead = v.loss > 20 ? `A stronger move was ${v.bestMove.san}. ` : `Why ${v.played.san} works: `;
+        coachNote(lead + explainCoachMove(explanationMove));
+      }
     }).catch(() => {});
   }
   play(move);
@@ -642,6 +666,7 @@ $("#hintBtn").onclick = async () => {
   if (id !== run || over || busy || game.fen() !== fen) return;
   if (!best) { const list = analyse(2); if (list.length) best = list[0].m; }
   if (!best) return;
+  if (bot?.coach) { say("hint", best.san); coachNote(explainCoachMove(best), "Hint"); }
   sel = best.from; targets = [best.to]; render();
 };
 $("#flipBtn").onclick = () => { flipped = !flipped; render(); };
@@ -656,7 +681,7 @@ $("#resultNewGame").onclick = () => {
 $("#resultHome").onclick = () => { $("#resultModal").classList.add("off"); show("home"); };
 $("#opponentChoices").onclick = e => { const b = e.target.closest("[data-bot]"); if (b) { picked = b.dataset.bot; renderMenus(); } };
 $("#challengeList").onclick = e => { const b = e.target.closest("[data-challenge]"); if (b) { picked = b.dataset.challenge; start(); } };
-$("#coachCards").onclick = e => { const b = e.target.closest("[data-coach]"); if (b) { picked = b.dataset.coach; start("coach"); } };
+$("#coachCards")?.addEventListener("click", e => { const b = e.target.closest("[data-coach]"); if (b) { picked = b.dataset.coach; start("coach"); } });
 $$("[data-practice]").forEach(b => b.onclick = () => { if (picked === "two") picked = "dev"; start(b.dataset.practice); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-view],[data-open]"); if (b) show(b.dataset.view || b.dataset.open); });
 $("#logo").onclick = () => show("home");

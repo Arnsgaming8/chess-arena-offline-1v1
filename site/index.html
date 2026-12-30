@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chess Arena</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="style (2).css?v=darkmode-1">
+  <link rel="stylesheet" href="style (2).css?v=coach-roster-2">
 </head>
 <body>
 
@@ -17,6 +17,7 @@
       <button data-view="play">Play</button>
       <button data-view="ratings">Ratings</button>
       <button data-view="challenges">Challenges</button>
+      <button data-view="coaches">Coaches</button>
       <button data-view="practice">Practice</button>
     </nav>
 
@@ -147,7 +148,7 @@
         <div class="card">
           <h2>Coach practice</h2>
           <p>Get tips and feedback while playing.</p>
-          <button class="cta" data-practice="coach">Practice with coach</button>
+          <button class="cta" data-open="coaches">Choose a coach</button>
         </div>
         <div class="card">
           <h2>Position review</h2>
@@ -155,11 +156,13 @@
           <button class="cta" data-practice="review">Start review</button>
         </div>
       </div>
-      <div class="coach-section">
-        <h2>Choose a coach</h2>
-        <p class="view-intro">Play a full game and get move feedback, hints, and a post-game learning moment.</p>
-        <div id="coachCards" class="coach-grid"></div>
-      </div>
+    </section>
+
+    <section class="view off" id="v-coaches">
+      <p class="coach-kicker">LEARN BY PLAYING</p>
+      <h1>Choose your coach</h1>
+      <p class="view-intro">Each coach plays at a different level and gives feedback on your moves. Coach games are untimed and do not affect your rating. Elo values are practice targets; actual strength can vary with the browser engine.</p>
+      <div class="coach-grid" id="coachCards" aria-live="polite"></div>
     </section>
 
     <section class="view off" id="v-game">
@@ -260,9 +263,9 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-  <script src="bot.js"></script>
+  <script src="bot.js?v=coach-roster-2"></script>
   <script src="offline1v1.js"></script>
-  <script src="script.js?v=chess-pieces-8"></script>
+  <script src="script.js?v=coach-roster-3"></script>
   <script src="accounts.js"></script>
   <script src="admin-addon.js"></script>
   <script src="groups.js"></script>
