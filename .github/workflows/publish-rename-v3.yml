@@ -1,0 +1,256 @@
+name: Rename zip to chess-arena-admin-and-offline-v3
+on:
+  push:
+    paths:
+      - .github/workflows/publish-rename-v3.yml
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Rename zip, update README and build script
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          test -f chess-arena-offline-v2.zip
+          test ! -e chess-arena-admin-and-offline-v3.zip
+          git mv chess-arena-offline-v2.zip chess-arena-admin-and-offline-v3.zip
+          cat > README.md <<'README_EOF'
+          # Chess Arena — Admin Panel, Offline 1v1 + Groups
+          
+          **[Download chess-arena-admin-and-offline-v3.zip](https://raw.githubusercontent.com/Arnsgaming8/chess-arena-offline-1v1/main/chess-arena-admin-and-offline-v3.zip)**
+          
+          This is the all-in-one zip: the current Chess Arena site with the chess pieces
+          design, the admin panel, Offline 1v1 and Groups. Upload it to the existing
+          Chess Arena Worker at https://chessarena.adipatel03.workers.dev/:
+          
+          1. Open Cloudflare **Workers & Pages**.
+          2. Open the **chessarena** Worker.
+          3. Open **Deployments** and choose **Upload static files**.
+          4. Drop in `chess-arena-admin-and-offline-v3.zip` and select **Deploy**.
+          
+          ## What is in the zip
+          
+          - All site files are at the top level of the zip: `index.html`, `style.css`,
+            `style (2).css`, `bot.js`, `script.js`, `offline1v1.js`, `accounts.js`,
+            `admin-addon.js`, `groups.js`, `moderation.js` (old helper file, not loaded now).
+          - The `admin/` folder holds the admin panel: `admin/index.html`,
+            `admin/admin.js`, `admin/admin.css`.
+          - `index.html` already loads every needed script, so no code edits are needed.
+          
+          ## Admin panel
+          
+          Open https://chessarena.adipatel03.workers.dev/admin/ after deploying. The
+          panel opens for Chess Arena admin accounts. Log in on Chess Arena with an admin
+          account first. Accounts, groups, bans, badges and the site notice use the Chess
+          Arena API Worker and its database, so they need internet.
+          
+          ## Offline 1v1
+          
+          The **Offline 1v1** tab plays between two devices on the same Wi-Fi or hotspot.
+          The host side is picked at random, and the guest gets the other side. Both
+          devices need internet only to open the page from Cloudflare. After both devices
+          have the page open, pairing and play need no internet. No account and no game
+          server are needed to play. When signed in, Offline 1v1 results count for Groups.
+          
+          Live site: https://chessarena.adipatel03.workers.dev/
+          README_EOF
+          cat > scripts/build.mjs <<'BUILD_EOF'
+          import { readFile, writeFile, copyFile, stat } from "node:fs/promises";
+          import { createHash } from "node:crypto";
+          import { deflateRawSync } from "node:zlib";
+          import path from "node:path";
+          import { fileURLToPath } from "node:url";
+          
+          const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+          const read = (file) => readFile(path.join(root, file), "utf8");
+          const ZIP_NAME = "chess-arena-admin-and-offline-v3.zip";
+          const ZIP_URL = `https://raw.githubusercontent.com/Arnsgaming8/chess-arena-offline-1v1/main/${ZIP_NAME}`;
+          
+          const [chess, qrcode, pako, jsqr, app] = await Promise.all([
+            read("src/vendor/chess.min.js"),
+            read("src/vendor/qrcode.min.js"),
+            read("src/vendor/pako.min.js"),
+            read("src/vendor/jsQR.min.js"),
+            read("src/offline1v1.src.js")
+          ]);
+          
+          const banner = `/*!
+           * Chess Arena — Offline 1v1 add-on
+           * Drop-in file for the Chess Arena Cloudflare Worker static site.
+           * Integration: copy this file next to script.js, then add
+           *   <script src="offline1v1.js"></script>
+           * in index.html before or after <script src="script.js"></script>.
+           * Placing it before script.js also makes the bundled chess.js fallback
+           * available before the site's Chess check, so the page still starts if
+           * the existing chess.js CDN request fails.
+           *
+           * Bundled third-party libraries (see THIRD_PARTY_NOTICES.md):
+           *   chess.js 0.10.3 (BSD-2-Clause)       https://github.com/jhlywa/chess.js
+           *   qrcodejs 1.0.0 (MIT)                 https://github.com/davidshimjs/qrcodejs
+           *   pako 2.1.0 (MIT AND Zlib)            https://github.com/nodeca/pako
+           *   jsQR 1.4.0 (Apache-2.0)              https://github.com/cozmo/jsQR
+           *
+           * Add-on code is in the final section. It makes no network requests.
+           */`;
+          
+          const sections = [
+            banner,
+            "/* ===== chess.js 0.10.3 — BSD-2-Clause — bundled fallback and rules engine ===== */",
+            chess.trim(),
+            "",
+            "/* ===== qrcodejs 1.0.0 — MIT — offline QR generation ===== */",
+            qrcode.trim(),
+            "",
+            "/* ===== pako 2.1.0 — MIT AND Zlib — pairing-code compression ===== */",
+            pako.trim(),
+            "",
+            "/* ===== jsQR 1.4.0 — Apache-2.0 — offline QR scanning ===== */",
+            jsqr.trim(),
+            "",
+            "/* ===== Chess Arena Offline 1v1 add-on ===== */",
+            app.trim(),
+            ""
+          ];
+          
+          const outFile = path.join(root, "offline1v1.js");
+          await writeFile(outFile, sections.join("\n"), "utf8");
+          const bundle = await readFile(outFile);
+          const bundleHash = createHash("sha256").update(bundle).digest("hex");
+          console.log(`Built offline1v1.js (${bundle.length} bytes, sha256 ${bundleHash})`);
+          
+          // Ready-to-import static site files for the Cloudflare Worker.
+          const siteDir = path.join(root, "site");
+          const siteBundle = path.join(siteDir, "offline1v1.js");
+          await copyFile(outFile, siteBundle);
+          
+          const SITE_FILES = [
+            "index.html", "offline1v1.js", "style.css", "style (2).css", "bot.js", "script.js",
+            "accounts.js", "admin-addon.js", "groups.js", "moderation.js",
+            "admin/index.html", "admin/admin.js", "admin/admin.css"
+          ];
+          const indexHtml = await readFile(path.join(siteDir, "index.html"), "utf8");
+          for (const script of ["offline1v1.js", "accounts.js", "admin-addon.js", "groups.js"]) {
+            if (!indexHtml.includes(`<script src="${script}"></script>`)) {
+              throw new Error(`site/index.html is missing the ${script} script tag`);
+            }
+          }
+          const adminHtml = await readFile(path.join(siteDir, "admin/index.html"), "utf8");
+          if (!adminHtml.includes('<script src="admin.js"></script>')) {
+            throw new Error("site/admin/index.html is missing the admin.js script tag");
+          }
+          const readme = await read("README.md");
+          if (!readme.includes(ZIP_URL) || !readme.includes(`\`${ZIP_NAME}\``)) {
+            throw new Error(`README.md must link to and name ${ZIP_NAME}`);
+          }
+          
+          const CRC_TABLE = new Uint32Array(256);
+          for (let n = 0; n < 256; n++) {
+            let c = n;
+            for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+            CRC_TABLE[n] = c >>> 0;
+          }
+          function crc32(buf) {
+            let c = 0xffffffff;
+            for (const byte of buf) c = CRC_TABLE[(c ^ byte) & 0xff] ^ (c >>> 8);
+            return (c ^ 0xffffffff) >>> 0;
+          }
+          
+          // Fixed timestamp keeps the zip byte-for-byte reproducible (2026-12-28 00:00 UTC).
+          const DOS_TIME = 0;
+          const DOS_DATE = ((2026 - 1980) << 9) | (12 << 5) | 28;
+          
+          function makeZip(entries) {
+            const parts = [];
+            const central = [];
+            let offset = 0;
+          
+            for (const { name, data } of entries) {
+              const nameBuf = Buffer.from(name, "utf8");
+              const deflated = deflateRawSync(data, { level: 9 });
+              const useDeflate = deflated.length < data.length;
+              const body = useDeflate ? deflated : data;
+              const method = useDeflate ? 8 : 0;
+              const crc = crc32(data);
+          
+              const local = Buffer.alloc(30);
+              local.writeUInt32LE(0x04034b50, 0);
+              local.writeUInt16LE(20, 4);
+              local.writeUInt16LE(0, 6);
+              local.writeUInt16LE(method, 8);
+              local.writeUInt16LE(DOS_TIME, 10);
+              local.writeUInt16LE(DOS_DATE, 12);
+              local.writeUInt32LE(crc, 14);
+              local.writeUInt32LE(body.length, 18);
+              local.writeUInt32LE(data.length, 22);
+              local.writeUInt16LE(nameBuf.length, 26);
+              local.writeUInt16LE(0, 28);
+          
+              const cd = Buffer.alloc(46);
+              cd.writeUInt32LE(0x02014b50, 0);
+              cd.writeUInt16LE(0x0314, 4);
+              cd.writeUInt16LE(20, 6);
+              cd.writeUInt16LE(0, 8);
+              cd.writeUInt16LE(method, 10);
+              cd.writeUInt16LE(DOS_TIME, 12);
+              cd.writeUInt16LE(DOS_DATE, 14);
+              cd.writeUInt32LE(crc, 16);
+              cd.writeUInt32LE(body.length, 20);
+              cd.writeUInt32LE(data.length, 24);
+              cd.writeUInt16LE(nameBuf.length, 28);
+              cd.writeUInt16LE(0, 30);
+              cd.writeUInt16LE(0, 32);
+              cd.writeUInt16LE(0, 34);
+              cd.writeUInt16LE(0, 36);
+              cd.writeUInt32LE((0o100644 << 16) >>> 0, 38);
+              cd.writeUInt32LE(offset, 42);
+          
+              parts.push(local, nameBuf, body);
+              central.push(cd, nameBuf);
+              offset += local.length + nameBuf.length + body.length;
+            }
+          
+            const centralBuf = Buffer.concat(central);
+            const eocd = Buffer.alloc(22);
+            eocd.writeUInt32LE(0x06054b50, 0);
+            eocd.writeUInt16LE(0, 4);
+            eocd.writeUInt16LE(0, 6);
+            eocd.writeUInt16LE(entries.length, 8);
+            eocd.writeUInt16LE(entries.length, 10);
+            eocd.writeUInt32LE(centralBuf.length, 12);
+            eocd.writeUInt32LE(offset, 16);
+            eocd.writeUInt16LE(0, 20);
+            return Buffer.concat([...parts, centralBuf, eocd]);
+          }
+          
+          const entries = [];
+          for (const name of SITE_FILES) {
+            entries.push({ name, data: await readFile(path.join(siteDir, name)) });
+          }
+          const zipFile = path.join(root, ZIP_NAME);
+          const zip = makeZip(entries);
+          await writeFile(zipFile, zip);
+          const zipInfo = await stat(zipFile);
+          console.log(`Copied offline1v1.js to site/offline1v1.js`);
+          console.log(`Built ${ZIP_NAME} (${zipInfo.size} bytes, ${SITE_FILES.length} files)`);
+          BUILD_EOF
+          test "$(sha256sum README.md | cut -d' ' -f1)" = "2ddeeaec1049135ad913c9a51340cb2d8daa37f64d5c3851a8a4ac5b109cb95c"
+          test "$(sha256sum scripts/build.mjs | cut -d' ' -f1)" = "a038ddf8aa3128ebe6c295a67037107b3deb28cf13984c25a6f2edc38ddc8d04"
+          test "$(sha256sum chess-arena-admin-and-offline-v3.zip | cut -d' ' -f1)" = "fc5ece2fe67d2a82abbeb4a4890a63a62b232c0467e40ddd61c8a78cfe894641"
+          node scripts/build.mjs
+          test "$(sha256sum offline1v1.js | cut -d' ' -f1)" = "b5975c692458ecacd7148f753d811fdb91366df975289f4474366e51af4582e1"
+          test "$(sha256sum site/offline1v1.js | cut -d' ' -f1)" = "b5975c692458ecacd7148f753d811fdb91366df975289f4474366e51af4582e1"
+          test "$(sha256sum chess-arena-admin-and-offline-v3.zip | cut -d' ' -f1)" = "fc5ece2fe67d2a82abbeb4a4890a63a62b232c0467e40ddd61c8a78cfe894641"
+          test ! -e chess-arena-offline-v2.zip
+          git rm -q .github/workflows/publish-rename-v3.yml
+          git add -A
+          git status --short
+          git diff --cached --stat
+          git commit -m "Rename zip to chess-arena-admin-and-offline-v3.zip"
+          git push
