@@ -37,6 +37,7 @@ window.addEventListener("pagehide", forfeit);
 function show(name) {
   if (name !== "game" && !abandon()) return;
   if (name !== "game") over = true;
+  if (name === "play" && ROSTER.some(b => b.id === picked && b.coach)) picked = "dev";
   $$(".view").forEach(v => v.classList.toggle("off", v.id !== "v-" + name));
   $$("#nav button").forEach(b => b.classList.toggle("on", b.dataset.view === name));
   if (name !== "game") { stop(); if (mode === "online") hangUp(); }
@@ -72,7 +73,8 @@ function renderMenus() {
   const total = ROSTER.length;
   const percent = total ? Math.round(completed / total * 100) : 0;
   $("#challengeSummary").innerHTML = `<div class="challenge-progress-copy"><strong>${completed} / ${total} completed</strong><small>${p ? "Bot challenge progress" : "Log in to save progress"}</small></div><div class="challenge-progress-track" role="progressbar" aria-label="Bot challenges completed" aria-valuemin="0" aria-valuemax="${total || 1}" aria-valuenow="${completed}"><span class="challenge-progress-fill" style="width:${percent}%"></span></div>`;
-  $("#opponentChoices").innerHTML = [...ladder, { id: "two", name: "Two players", role: "Same device", av: "👥" }]
+  const players = ladder.filter(b => !b.coach);
+  $("#opponentChoices").innerHTML = [...players, { id: "two", name: "Two players", role: "Same device", av: "👥" }]
     .map(b => `<button class="opponent ${picked === b.id ? "selected" : ""}" data-bot="${b.id}"><span>${b.av}</span><b>${b.name}</b><small>${b.role}</small><em>${b.elo ? "~" + b.elo : ""}</em></button>`).join("");
 }
 
@@ -133,7 +135,7 @@ document.querySelectorAll("#promotionOptions [data-piece]").forEach(button => {
   button.innerHTML = pieceImage(button.dataset.piece, "w");
 });
 
-function render() {
+function render(playedMove = null) {
   const board = $("#board"), prev = game.history({ verbose: true }).pop();
   board.classList.remove("mate-scene");
   board.innerHTML = "";
@@ -148,10 +150,28 @@ function render() {
     if (p) el.innerHTML = pieceImage(p.type, p.color);
     board.append(el);
   }
+  animatePieceMove(playedMove);
   const h = game.history();
   $("#moveList").innerHTML = h.map((m, i) => i % 2 ? "" : `<li>${m} <span class="black-san">${h[i + 1] || ""}</span></li>`).join("");
   if (!over) $("#gameStatus").textContent = `${game.turn() === "w" ? "White" : "Black"} to move${game.in_check() ? ", check!" : ""}`;
   drawClocks();
+}
+function animatePieceMove(move) {
+  if (!move || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  const animate = (from, to) => {
+    const fromSquare = $(`#board [data-square="${from}"]`);
+    const toSquare = $(`#board [data-square="${to}"]`);
+    const piece = toSquare?.querySelector(".piece");
+    if (!fromSquare || !toSquare || !piece || typeof piece.animate !== "function") return;
+    const start = fromSquare.getBoundingClientRect(), end = toSquare.getBoundingClientRect();
+    piece.animate([
+      { transform: `translate3d(${start.left - end.left}px, ${start.top - end.top}px, 0)` },
+      { transform: "translate3d(0, 0, 0)" }
+    ], { duration: 180, easing: "cubic-bezier(.2,.75,.25,1)" });
+  };
+  animate(move.from, move.to);
+  if (move.flags?.includes("k")) animate(`h${move.color === "w" ? 1 : 8}`, `f${move.color === "w" ? 1 : 8}`);
+  if (move.flags?.includes("q")) animate(`a${move.color === "w" ? 1 : 8}`, `d${move.color === "w" ? 1 : 8}`);
 }
 function say(key, best = "") {
   const line = bot?.L[key]; if (!line) return;
@@ -319,13 +339,12 @@ function analyse(depth, maxNodes = 24000) {
   }
   return scored;
 }
-/* ---------- Stockfish move calculation (Stockfish 19 Lite WASM, bundled with the site) ---------- */
+/* ---------- Stockfish move calculation for the opponent (Stockfish 19 Lite WASM, bundled with the site) ---------- */
 const STOCKFISH_SRC = "stockfish-19-lite-single.js";
-const ENGINE_JUDGE = { depth: 8, nodes: 24000, multipv: 1, timeout: 6000 };
 const Stockfish = (() => {
   const MATE_SCORE = 100000;
   const UCI_MOVE = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
-  let worker = null, readyPromise = null, active = null, abortActive = null, queue = Promise.resolve(), unavailable = false;
+  let worker = null, readyPromise = null, active = null, abortActive = null, queue = Promise.resolve(), unavailable = false, failures = 0;
 
   function stopWorker() {
     const w = worker;
@@ -356,11 +375,14 @@ const Stockfish = (() => {
         }
         if (active) active(line);
       };
-      // A load error stops start; a crash after ready stops the active search too. Both disable the engine for this page load.
+      // A load error stops start for good. A crash or timeout after a search started only counts as a failure:
+      // after two failures the engine is turned off for this page load, so a broken engine cannot stall every move.
       w.onerror = () => {
         if (worker !== w) return;
         const abort = abortActive;
-        ready = true; unavailable = true; stopWorker();
+        ready = true;
+        if (phase < 2 || ++failures >= 2) unavailable = true;
+        stopWorker();
         reject(new Error(phase < 2 ? "Stockfish failed to load" : "Stockfish stopped"));
         if (abort) abort();
       };
@@ -369,12 +391,12 @@ const Stockfish = (() => {
     readyPromise.catch(() => {});
     return readyPromise;
   }
-  function search(fen, { depth = 8, nodes = 24000, multipv = 1, timeout = 8000 } = {}) {
+  function search(fen, { depth, nodes, multipv, timeout, cancel = null }) {
     const job = queue.then(async () => {
       const w = await start();
       return new Promise((resolve, reject) => {
         const entries = new Map();
-        let settled = false;
+        let settled = false, cancelled = false;
         const abort = () => finish(new Error("Stockfish stopped"));
         const finish = (err, result) => {
           if (settled) return;
@@ -385,20 +407,23 @@ const Stockfish = (() => {
         };
         const onLine = line => {
           if (line.startsWith("bestmove")) {
+            if (!cancelled) failures = 0;
             finish(null, { lines: [...entries.values()].sort((a, b) => b.score - a.score) });
             return;
           }
+          // The game moved on (restart, new game, undo): stop the search so the next game does not wait for it.
+          if (cancel && !cancelled && cancel()) { cancelled = true; try { w.postMessage("stop"); } catch (e) {} return; }
           if (!line.startsWith("info ") || !line.includes(" multipv ") || !line.includes(" pv ")) return;
           if (line.includes(" lowerbound") || line.includes(" upperbound")) return;
           const mpM = line.match(/ multipv (\d+)/), scoreM = line.match(/ score (cp|mate) (-?\d+)/), pvM = line.match(/ pv (\S+)/);
           if (!mpM || !scoreM || !pvM || !UCI_MOVE.test(pvM[1])) return;
           const raw = +scoreM[2], mates = scoreM[1] === "mate";
-          entries.set(+mpM[1], { uci: pvM[1], score: mates ? (raw > 0 ? MATE_SCORE - raw * 100 : -MATE_SCORE - raw * 100) : raw, mate: mates ? raw : 0 });
+          entries.set(+mpM[1], { uci: pvM[1], score: mates ? (raw > 0 ? MATE_SCORE - raw * 100 : -MATE_SCORE - raw * 100) : raw });
         };
         const timer = setTimeout(() => {
           if (settled) return;
           settled = true; active = null; abortActive = null;
-          if (worker === w) { unavailable = true; stopWorker(); }
+          if (worker === w) { stopWorker(); if (++failures >= 2) unavailable = true; }
           reject(new Error("Stockfish timeout"));
         }, timeout);
         active = onLine;
@@ -424,83 +449,45 @@ const Stockfish = (() => {
   }
   return { lines };
 })();
-function sameMove(a, b) {
-  return !!a && !!b && a.from === b.from && a.to === b.to && (a.promotion || undefined) === (b.promotion || undefined);
-}
-function localJudge(fen, move) {
-  const saved = game;
-  game = new Chess(fen);
-  try {
-    const list = analyse(2);
-    if (!list.length) return null;
-    const played = list.find(x => sameMove(x.m, move));
-    return { loss: played ? Math.max(0, list[0].s - played.s) : null, bestSan: list[0].m.san, bestMove: list[0].m, played: played ? played.m : null };
-  } finally { game = saved; }
-}
-async function judgeMove(fen, move) {
-  if (!move) return null;
-  try {
-    const g = new Chess(fen);
-    const done = g.move({ from: move.from, to: move.to, promotion: move.promotion });
-    if (!done) return null;
-    const best = await Stockfish.lines(fen, ENGINE_JUDGE);
-    if (best.length) {
-      let playedScore;
-      if (g.in_checkmate()) return { loss: 0, bestSan: best[0].move.san, bestMove: best[0].move, played: done };
-      if (g.in_draw() || g.in_stalemate() || g.in_threefold_repetition()) playedScore = 0;
-      else {
-        const after = await Stockfish.lines(g.fen(), ENGINE_JUDGE);
-        playedScore = -after[0].score;
-        if (best[0].mate > 0 && after[0].mate < 0) playedScore = best[0].score;
-      }
-      return { loss: Math.max(0, best[0].score - playedScore), bestSan: best[0].move.san, bestMove: best[0].move, played: done };
-    }
-  } catch (e) { /* fall back to the built-in engine */ }
-  return localJudge(fen, move);
-}
-const VERDICT_NAMES = { great: "Great move", ok: "Good move", inacc: "Inaccuracy", mist: "Mistake" };
-function coachVerdict(loss) {
-  return loss <= 20 ? "great" : loss <= 80 ? "ok" : loss <= 180 ? "inacc" : "mist";
-}
+// bot.js settings (depth 1-5, nodes, margin in centipawns) mapped to a Stockfish search: depth and nodes are
+// scaled up for Stockfish's stronger play, and MultiPV asks for enough candidate moves to apply the margin.
 function botSearchOptions(b) {
   return {
     depth: Math.max(2, Math.min(16, Math.round((b.depth || 1) * 2.5))),
     nodes: Math.max(4000, Math.min(400000, (b.nodes || 24000) * 6)),
     multipv: Math.min(10, Math.max(6, Math.ceil((b.margin || 0) / 30) + 2)),
-    timeout: 7000
+    timeout: 12000
   };
 }
-async function botPick(fen, id) {
+async function botPick(fen, b, id) {
   const moves = game.moves({ verbose: true });
   if (!moves.length) return null;
-  if (Math.random() < bot.blunder) return pick(moves);
+  if (Math.random() < b.blunder) return pick(moves);
   try {
-    const lines = await Stockfish.lines(fen, botSearchOptions(bot));
-    if (id !== run || over) return null;
+    const lines = await Stockfish.lines(fen, { ...botSearchOptions(b), cancel: () => id !== run || over });
     if (lines.length) {
       const best = lines[0].score;
-      const allowed = lines.filter(x => x.score >= best - bot.margin);
+      const allowed = lines.filter(x => x.score >= best - b.margin);
       return pick(allowed.length ? allowed : lines).move;
     }
   } catch (e) { /* fall back to the built-in engine */ }
-  if (id !== run || over) return null;
-  const list = analyse(Math.max(1, Math.min(5, bot.depth)), bot.nodes || 24000);
+  const depth = Math.max(1, Math.min(5, b.depth)), list = analyse(depth, Math.min(b.nodes || 24000, 28000));
   if (!list.length) return null;
-  const candidates = list.filter(x => x.s >= list[0].s - bot.margin);
+  const candidates = list.filter(x => x.s >= list[0].s - b.margin);
   return pick(candidates.length ? candidates : list.slice(0, 1)).m;
 }
 function botTurn() {
   if (over || mode !== "bot" || game.turn() === human) return;
-  busy = true; const id = run, fen = game.fen();
+  busy = true; const id = run, b = bot, fen = game.fen();
   setTimeout(async () => {
     if (id !== run || over) return;
     let choice = null;
-    try { choice = await botPick(fen, id); } catch (e) { choice = null; }
+    try { choice = await botPick(fen, b, id); } catch (e) { choice = null; }
     if (id !== run || over) return;
     if (!choice) { busy = false; return; }
     tick(); if (over || id !== run) return;
     busy = false; play(choice);
-  }, 350);
+  }, 100);
 }
 function play(move) {
   const done = game.move(move); if (!done) return;
@@ -517,7 +504,7 @@ function play(move) {
     return;
   }
   if (game.in_draw() || game.in_stalemate() || game.in_threefold_repetition()) finish(null, "");
-  render(); botTurn();
+  render(done); botTurn();
 }
 function playMateCutscene(move, winner) {
   const board = $("#board"), from = board.querySelector(`[data-square="${move.from}"]`), to = board.querySelector(`[data-square="${move.to}"]`);
@@ -542,17 +529,14 @@ function playMateCutscene(move, winner) {
 function humanMove(move) {
   tick(); if (over) return;
   if (bot?.coach) {
-    const id = run, fen = game.fen();
-    const before = game.moves({ verbose: true }).find(m => sameMove(m, move));
-    judgeMove(fen, before).then(v => {
-      if (id !== run || !v || v.loss == null) return;
-      say(coachVerdict(v.loss), v.bestSan);
-      if (v.bestMove && v.played) {
-        const explanationMove = v.loss > 20 ? v.bestMove : v.played;
-        const lead = v.loss > 20 ? `A stronger move was ${v.bestMove.san}. ` : `Why ${v.played.san} works: `;
-        coachNote(lead + explainCoachMove(explanationMove));
-      }
-    }).catch(() => {});
+    const list = analyse(2, 10000), best = list[0], mine = list.find(x => x.m.from === move.from && x.m.to === move.to && (x.m.promotion || "") === (move.promotion || ""));
+    if (best && mine) {
+      const loss = Math.max(0, best.s - mine.s);
+      say(loss <= 20 ? "great" : loss <= 80 ? "ok" : loss <= 180 ? "inacc" : "mist", best.m.san);
+      const explanationMove = loss > 20 ? best.m : mine.m;
+      const lead = loss > 20 ? `A stronger move was ${best.m.san}. ` : `Why ${mine.m.san} works: `;
+      coachNote(lead + explainCoachMove(explanationMove));
+    }
   }
   play(move);
   if (mode === "online") conn?.send({ ...move, clock: clocks[human] });
@@ -600,23 +584,24 @@ function review() {
   $("#revList").innerHTML = "";
   goTo(0);
   const mine = rev, id = run;
-  (async () => {
-    const board = new Chess();
-    for (let n = 0; n < moves.length; n++) {
-      if (id !== run || mine !== rev) return;
-      const move = moves[n], fen = board.fen();
-      board.move({ from: move.from, to: move.to, promotion: move.promotion });
-      if (mode !== "two" && move.color !== human) continue;
-      let v = null;
-      try { v = await judgeMove(fen, move); } catch (e) { v = null; }
-      if (id !== run || mine !== rev) return;
+  const next = n => {
+    if (id !== run || mine !== rev || n >= moves.length) return;
+    const move = moves[n];
+    if (mode === "two" || move.color === human) {
+      const shown = game;
+      game = replay(n);
+      const list = analyse(2);
+      game = shown;
+      const played = list.find(x => x.m.san === move.san), loss = list[0].s - played.s;
+      const verdict = loss <= 20 ? "Great move" : loss <= 80 ? "Good move" : loss <= 180 ? "Inaccuracy" : "Mistake";
       const name = `${Math.floor(n / 2) + 1}${n % 2 ? "..." : "."} ${move.san}`;
-      if (!v || v.loss == null) { rev.notes[n] = name; if (rev.i === n + 1) goTo(rev.i); continue; }
-      rev.notes[n] = `${name}: ${VERDICT_NAMES[coachVerdict(v.loss)]}${v.loss > 20 ? `. Better was ${v.bestSan}` : ""}`;
-      if (v.loss > 80) $("#revList").insertAdjacentHTML("beforeend", `<button class="practice-choice" data-ply="${n + 1}">${rev.notes[n]}</button>`);
+      rev.notes[n] = `${name}: ${verdict}${loss > 20 ? `. Better was ${list[0].m.san}` : ""}`;
+      if (loss > 80) $("#revList").insertAdjacentHTML("beforeend", `<button class="practice-choice" data-ply="${n + 1}">${rev.notes[n]}</button>`);
       if (rev.i === n + 1) goTo(rev.i);
     }
-  })();
+    setTimeout(() => next(n + 1), 20);
+  };
+  setTimeout(() => next(0), 20);
 }
 function goTo(i) {
   rev.i = Math.max(0, Math.min(rev.moves.length, i));
@@ -654,17 +639,10 @@ $("#undoBtn").onclick = () => {
   game.undo(); if (mode === "bot" && game.turn() !== human) game.undo();
   sel = null; targets = []; render(); botTurn();
 };
-$("#hintBtn").onclick = async () => {
+$("#hintBtn").onclick = () => {
   if (over || busy || mode === "online") return;
   if (rated) return alert("Hints are off in rated games.");
-  const fen = game.fen(), id = run;
-  let best = null;
-  try {
-    const lines = await Stockfish.lines(fen, ENGINE_JUDGE);
-    if (lines.length) best = lines[0].move;
-  } catch (e) { /* fall back to the built-in engine */ }
-  if (id !== run || over || busy || game.fen() !== fen) return;
-  if (!best) { const list = analyse(2); if (list.length) best = list[0].m; }
+  const best = analyse(2, 12000)[0]?.m;
   if (!best) return;
   if (bot?.coach) { say("hint", best.san); coachNote(explainCoachMove(best), "Hint"); }
   sel = best.from; targets = [best.to]; render();

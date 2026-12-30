@@ -61,12 +61,17 @@ const BOTS = [
     win: ["Good game. Review the moments where the plan changed."],
     lose: ["The position rewarded precise planning. Let's review it."],
     draw: ["A balanced game. The small positional details mattered."] }) },
-  { id: "hikaru", name: "Coach Hikaru", role: "Grandmaster · tactics", focus: "Look for forcing moves, tactical resources, and practical chances under pressure.", av: "⚡", elo: 2792, depth: 5, nodes: 48000, margin: 2, blunder: .001, coach: 1, L: coach(serious, {
+  { id: "coach-magnus", name: "Coach Magnus", role: "Grandmaster · positional strategy", focus: "Practice improving your pieces, converting small advantages, and defending difficult endgames.", av: "♔", elo: 2804, depth: 5, nodes: 52000, margin: 1, blunder: 0, coach: 1, L: coach(serious, {
+    start: ["Let's work on patient, precise chess. Improve your worst-placed piece.", "I'll help you look for small advantages and clean conversions."],
+    win: ["Good technique. Review how you turned the advantage into a win."],
+    lose: ["Let's study the endgame and find the last moment to resist."],
+    draw: ["A precise game. We can still look for a way to press."] }) },
+  { id: "hikaru", name: "Hikaru", role: "Grandmaster · tactical player", av: "⚡", elo: 2792, depth: 5, nodes: 48000, margin: 2, blunder: .001, L: coach(serious, {
     start: ["Let's calculate forcing moves and look for practical chances.", "Checks, captures, threats. Find the move that makes your opponent solve a problem."],
     win: ["Nice conversion. Check where you created the decisive threat."],
     lose: ["Let's review the critical tactic and find the defensive resource."],
     draw: ["A sharp game. Review the moments where the initiative changed."] }) },
-  { id: "magnus", name: "Coach Magnus", role: "Grandmaster · endgames", focus: "Improve piece activity, squeeze small advantages, and make endgames count.", av: "♔", elo: 2804, depth: 5, nodes: 52000, margin: 1, blunder: 0, coach: 1, L: coach(serious, {
+  { id: "magnus", name: "Magnus", role: "Grandmaster · positional player", av: "♔", elo: 2804, depth: 5, nodes: 52000, margin: 1, blunder: 0, L: coach(serious, {
     start: ["Let's improve every piece and make the position easier to play.", "Small advantages matter. Keep improving your worst-placed piece."],
     win: ["Good technique. Review how you turned the advantage into a win."],
     lose: ["Let's study the endgame and find the last moment to resist."],
@@ -95,9 +100,10 @@ const advancedBot = (id, name, role, av, elo, depth, nodes, margin, blunder) => 
 });
 
 BOTS.push(
-  advancedBot("milo", "Milo", "Developing player", "🧩", 800, 2, 6500, 145, .30),
-  advancedBot("tara", "Tara", "Club player", "♘", 1200, 2, 10000, 62, .12),
-  advancedBot("imani", "Imani", "Tactical player", "♗", 1600, 3, 15000, 34, .06),
+  advancedBot("milo", "Milo", "Developing player", "♟", 1500, 2, 6500, 145, .30),
+  advancedBot("tara", "Tara", "Club player", "♝", 1200, 2, 10000, 62, .12),
+  advancedBot("imani", "Imani", "Tactical player", "♘", 1600, 3, 15000, 34, .06),
   advancedBot("arden", "Arden", "Expert", "♜", 2000, 4, 22000, 16, .025),
-  advancedBot("orion", "GM Orion", "Top engine challenge", "🤖", 2800, 5, 36000, 2, 0)
+  advancedBot("hikaru-nakamura", "Hikaru Nakamura", "Grandmaster · tactical player", "♛", 2792, 5, 48000, 2, .001),
+  advancedBot("orion", "GM Orion", "Top engine challenge", "🤖♛", 3200, 5, 36000, 2, 0)
 );

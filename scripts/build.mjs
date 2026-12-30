@@ -114,6 +114,14 @@ for (const script of ["offline1v1.js", "accounts.js", "admin-addon.js", "groups.
 if (!indexHtml.includes('id="coachCards"')) {
   throw new Error("site/index.html is missing the #coachCards container");
 }
+// Stockfish is only for the opponent's moves; the game UI, hints, feedback and review stay as on the live site.
+const siteScript = await readFile(path.join(siteDir, "script.js"), "utf8");
+if (!siteScript.includes('const STOCKFISH_SRC = "stockfish-19-lite-single.js"') || !siteScript.includes("async function botPick(")) {
+  throw new Error("site/script.js is missing the Stockfish move calculation for the bot");
+}
+if (/\b(judgeMove|coachVerdict|VERDICT_NAMES|localJudge)\b/.test(siteScript)) {
+  throw new Error("site/script.js must use Stockfish only for the opponent's moves");
+}
 const adminHtml = await readFile(path.join(siteDir, "admin/index.html"), "utf8");
 if (!adminHtml.includes('<script src="admin.js"></script>')) {
   throw new Error("site/admin/index.html is missing the admin.js script tag");

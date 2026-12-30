@@ -4,8 +4,8 @@
 
 This is the all-in-one zip: Chess Arena with the newer live UI (the "Make every
 move count" home page, the Coaches tab with the coach roster and coach tips,
-the updated bots), the admin panel, Offline 1v1, Groups and the Stockfish
-engine.
+animated pieces and the updated bots), the admin panel, Offline 1v1, Groups and
+the Stockfish engine.
 Upload it to the existing Chess Arena Worker at
 https://chessarena.adipatel03.workers.dev/:
 
@@ -28,20 +28,26 @@ https://chessarena.adipatel03.workers.dev/:
 ## UI update
 
 `index.html`, `style (2).css`, `bot.js` and `script.js` come from the live site
-at chessarena.adipatel03.workers.dev (UI tag `coach-roster-2`: the "Make
-every move count" home page, the Coaches tab with the coach roster, coach tips
-and the updated bots). The zip adds the Offline 1v1 and Groups add-ons, the Groups
-hook in `script.js`, the signed-in account button styles, and the Stockfish
-engine. The live site changes often. If its UI changes again, these files need
-another update.
+at chessarena.adipatel03.workers.dev (UI tag `roster-motion-1`: the "Make every
+move count" home page, the Coaches tab with the coach roster, coach tips,
+animated pieces and the updated bots). The zip adds the Offline 1v1 and Groups
+add-ons, the Groups hook in `script.js`, the signed-in account button styles
+and the Stockfish engine. Inside a chess game the page keeps the original live
+UI; the only change there is that Stockfish picks the opponent's moves. The
+live site changes often. If its UI changes again, these files need another
+update.
 
 ## Stockfish engine
 
-Bot moves, hints, coach feedback and game review are calculated by Stockfish 19
-Lite (WebAssembly) in the browser. The two engine files are in the zip next to
-`index.html`, so the page loads them from the same Worker and calls no other
-service. If the engine cannot load, start or answer in time, the site falls
-back to its built-in chess engine for the rest of the page visit.
+The opponent's moves in bot games are calculated by Stockfish 19 Lite
+(WebAssembly) in the browser. Stockfish only calculates moves: the game screen,
+move history, hints, coach feedback, game review and every other part of a game
+are the original live site code and UI. Hints, coach feedback and game review
+still use the site's built-in chess engine, as on the live site. The two engine
+files are in the zip next to `index.html`, so the page loads them from the same
+Worker; the engine makes no other network call. If the engine cannot load or
+start, or if it stops answering, the opponent's move falls back to the built-in
+chess engine.
 
 `stockfishchess.org` is the Stockfish home page. It has desktop and mobile
 downloads, not a browser engine file. The browser build used here is Stockfish.js
