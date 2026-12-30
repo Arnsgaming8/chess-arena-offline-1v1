@@ -1,6 +1,6 @@
 # Chess Arena — Admin Panel, Offline 1v1, Groups + Stockfish
 
-**[Download chess-arena-admin-and-offline-v3.zip](https://raw.githubusercontent.com/Arnsgaming8/chess-arena-offline-1v1/main/chess-arena-admin-and-offline-v3.zip)**
+**[Download chess-arena-v4.zip](https://raw.githubusercontent.com/Arnsgaming8/chess-arena-offline-1v1/main/chess-arena-v4.zip)**
 
 This is the all-in-one zip: Chess Arena with the newer live UI (the "Make every
 move count" home page, the Coaches tab with the coach roster and coach tips,
@@ -12,7 +12,7 @@ https://chessarena.adipatel03.workers.dev/:
 1. Open Cloudflare **Workers & Pages**.
 2. Open the **chessarena** Worker.
 3. Open **Deployments** and choose **Upload static files**.
-4. Drop in `chess-arena-admin-and-offline-v3.zip` and select **Deploy**.
+4. Drop in `chess-arena-v4.zip` and select **Deploy**.
 
 ## What is in the zip
 

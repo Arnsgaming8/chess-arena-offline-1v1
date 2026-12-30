@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file) => readFile(path.join(root, file), "utf8");
-const ZIP_NAME = "chess-arena-admin-and-offline-v3.zip";
+const ZIP_NAME = "chess-arena-v4.zip";
 const ZIP_URL = `https://raw.githubusercontent.com/Arnsgaming8/chess-arena-offline-1v1/main/${ZIP_NAME}`;
 
 const [chess, qrcode, pako, jsqr, app] = await Promise.all([
