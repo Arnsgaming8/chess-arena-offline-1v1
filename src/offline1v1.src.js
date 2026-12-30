@@ -1275,6 +1275,13 @@
     state.resultNote = "";
     state.resultCanRematch = true;
     state.resultSummary = (title + " " + message).trim();
+    /* Chess Arena groups hook: report Offline 1v1 results for the signed-in account */
+    try {
+      if (typeof window.ChessArenaOnGameEnd === "function" && window.ChessArena && typeof window.ChessArena.state === "function") {
+        var caGroupProfile = window.ChessArena.state().profile;
+        if (caGroupProfile) window.ChessArenaOnGameEnd({ result: !winnerColor ? "draw" : winnerColor === state.myColor ? "win" : "loss", playerId: caGroupProfile.id || "", name: caGroupProfile.name, mode: "offline1v1" });
+      }
+    } catch (err) { /* groups must never break a game */ }
     setNotice("");
     renderAll();
     showResultModal(title, message, true);

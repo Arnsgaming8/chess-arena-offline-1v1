@@ -7,12 +7,17 @@ const KEY = "chessArenaProfilesV2";
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
 let profiles = read(), user = localStorage.getItem("ca_current_user") || "";
 if (!profiles[user]) user = "";
-const save = () => localStorage.setItem(KEY, JSON.stringify(profiles));
+const save = () => {
+  localStorage.setItem(KEY, JSON.stringify(profiles));
+  if (typeof window.ChessArenaOnProfileSave === "function") {
+    try { window.ChessArenaOnProfileSave(); } catch (e) {}
+  }
+};
 const me = () => profiles[user];
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
-let game = new Chess(), picked = "bella", mode = "bot", bot = null, human = "w", flipped = false;
+let game = new Chess(), picked = "dev", mode = "bot", bot = null, human = "w", flipped = false;
 let sel = null, targets = [], over = true, rated = false, busy = false, run = 0;
 let clocks = { w: 0, b: 0 }, minutes = 5, last = 0, timer = null, authMode = "signup";
 
@@ -41,7 +46,7 @@ const BADGES = [
   ["🥇", "First win", p => p.wins >= 1], ["🔥", "10 wins", p => p.wins >= 10],
   ["♟️", "25 games", p => p.wins + p.losses + p.draws >= 25], ["🤝", "First draw", p => p.draws >= 1],
   ["📈", "1000 rating", p => Object.values(p.ratings).some(r => r >= 1000)],
-  ["🤖", "Beat Nova", p => p.completed.nova], ["👑", "Beat every bot", p => ROSTER.every(b => p.completed[b.id])],
+  ["🤖", "Beat GM Vasu", p => p.completed.Vasu], ["👑", "Beat every bot", p => ROSTER.every(b => p.completed[b.id])],
   ["📱", "QR duelist", p => p.online >= 1]
 ];
 function renderMenus() {
@@ -56,6 +61,10 @@ function renderMenus() {
     : "No completed games yet.";
   $("#ratingTiles").innerHTML = ["bullet", "blitz", "rapid", "daily"].map(k => `<div class="tile"><small>${k}</small><br><strong>${p ? p.ratings[k] : "—"}</strong></div>`).join("");
   $("#challengeList").innerHTML = ROSTER.map(b => `<div class="challenge-card"><div class="bot-icon">${b.av}</div><div class="challenge-copy"><b>${b.name}</b><small>${b.role}, ${b.elo}</small><p>${p?.completed[b.id] ? "Completed ✓" : "Win to complete."}</p></div><button class="cta" data-challenge="${b.id}">Challenge</button></div>`).join("");
+  const completed = p ? ROSTER.filter(b => p.completed[b.id]).length : 0;
+  const total = ROSTER.length;
+  const percent = total ? Math.round(completed / total * 100) : 0;
+  $("#challengeSummary").innerHTML = `<div class="challenge-progress-copy"><strong>${completed} / ${total} completed</strong><small>${p ? "Bot challenge progress" : "Log in to save progress"}</small></div><div class="challenge-progress-track" role="progressbar" aria-label="Bot challenges completed" aria-valuemin="0" aria-valuemax="${total || 1}" aria-valuenow="${completed}"><span class="challenge-progress-fill" style="width:${percent}%"></span></div>`;
   $("#opponentChoices").innerHTML = [...ROSTER, { id: "two", name: "Two players", role: "Same device", av: "👥" }]
     .map(b => `<button class="opponent ${picked === b.id ? "selected" : ""}" data-bot="${b.id}"><span>${b.av}</span><b>${b.name}</b><small>${b.role}</small><em>${b.elo || ""}</em></button>`).join("");
 }
@@ -64,7 +73,7 @@ function start(kind, color) {
   stop(); run++;
   game = new Chess(); over = false; busy = false; sel = null; targets = [];
   mode = color ? "online" : picked === "two" && !kind ? "two" : "bot";
-  bot = mode !== "bot" ? null : ROSTER.find(b => b.id === (kind === "coach" ? "bella" : kind === "review" ? "ian" : picked)) || ROSTER[1];
+  bot = mode !== "bot" ? null : ROSTER.find(b => b.id === (kind === "coach" || kind === "review" ? "jasmin" : picked)) || ROSTER[0];
   const c = $("#playColor").value;
   human = color ? color : mode === "two" ? "w" : c === "r" ? pick(["w", "b"]) : c;
   flipped = human === "b";
@@ -99,8 +108,24 @@ function drawClocks() {
   const tag = c => mode !== "two" && c === human ? [label(c), ...badgesOf(me()?.id)].join(" · ") : mode === "online" ? [opp.name, ...(opp.verified ? badgesOf(opp.id) : [])].join(" · ") : label(c);
   $("#topPlayer b").textContent = tag(top); $("#bottomPlayer b").textContent = tag(bottom);
 }
+function pieceImage(type, color) {
+  const piece = `${color}${type}`;
+  const src = `https://images.chesscomfiles.com/chess-themes/pieces/neo/300/${piece}.png`;
+  return `<img class="piece ${color === "w" ? "white-piece" : "black-piece"}" src="${src}" alt="" aria-hidden="true" draggable="false" decoding="async">`;
+}
+const homePieceTypes = { "♟": "p", "♜": "r", "♞": "n", "♝": "b", "♛": "q", "♚": "k", "♙": "p", "♖": "r", "♘": "n", "♗": "b", "♕": "q", "♔": "k" };
+document.querySelectorAll("#home-board .home-chess-piece").forEach(el => {
+  const type = homePieceTypes[el.textContent.trim()];
+  const color = el.classList.contains("white-piece") ? "w" : "b";
+  if (type) el.innerHTML = pieceImage(type, color);
+});
+document.querySelectorAll("#promotionOptions [data-piece]").forEach(button => {
+  button.innerHTML = pieceImage(button.dataset.piece, "w");
+});
+
 function render() {
   const board = $("#board"), prev = game.history({ verbose: true }).pop();
+  board.classList.remove("mate-scene");
   board.innerHTML = "";
   for (let i = 0; i < 64; i++) {
     const n = flipped ? 63 - i : i, r = Math.floor(n / 8), f = n % 8;
@@ -110,7 +135,7 @@ function render() {
     if (sel === sq) el.classList.add("selected");
     if (targets.includes(sq)) el.classList.add(p ? "capture" : "target");
     if (prev && (prev.from === sq || prev.to === sq)) el.classList.add("last");
-    if (p) el.innerHTML = `<span class="piece ${p.color === "w" ? "white-piece" : "black-piece"}">${{ k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟\uFE0E" }[p.type]}</span>`;
+    if (p) el.innerHTML = pieceImage(p.type, p.color);
     board.append(el);
   }
   const h = game.history();
@@ -177,9 +202,35 @@ function play(move) {
     const mine = done.color !== human;
     if (done.captured) say(mine ? "cap" : "lost"); else if (mine && game.in_check()) say("check");
   }
-  if (game.in_checkmate()) finish(done.color, "by checkmate");
-  else if (game.in_draw() || game.in_stalemate() || game.in_threefold_repetition()) finish(null, "");
+  if (game.in_checkmate()) {
+    busy = true;
+    render();
+    playMateCutscene(done, done.color);
+    setTimeout(() => finish(done.color, "by checkmate"), 1250);
+    return;
+  }
+  if (game.in_draw() || game.in_stalemate() || game.in_threefold_repetition()) finish(null, "");
   render(); botTurn();
+}
+function playMateCutscene(move, winner) {
+  const board = $("#board"), from = board.querySelector(`[data-square="${move.from}"]`), to = board.querySelector(`[data-square="${move.to}"]`);
+  if (!from || !to) return;
+  const fromBox = from.getBoundingClientRect(), toBox = to.getBoundingClientRect();
+  const piece = to.querySelector(".piece");
+  if (piece) {
+    piece.style.setProperty("--strike-x", `${fromBox.left - toBox.left}px`);
+    piece.style.setProperty("--strike-y", `${fromBox.top - toBox.top}px`);
+    piece.classList.add("mating-blow");
+  }
+  const losingKing = winner === "w" ? "b" : "w";
+  game.board().forEach((row, r) => row.forEach((p, f) => {
+    if (p?.type === "k" && p.color === losingKing) {
+      const sq = "abcdefgh"[f] + (8 - r);
+      board.querySelector(`[data-square="${sq}"]`)?.classList.add("mate-king");
+    }
+  }));
+  board.insertAdjacentHTML("beforeend", `<div class="mate-cinematic"><span>CHECKMATE</span><small>${winner === human && mode !== "two" ? "A brilliant finish" : "The final move"}</small></div>`);
+  board.classList.add("mate-scene");
 }
 function humanMove(move) {
   tick(); if (over) return;
@@ -209,6 +260,8 @@ function finish(winner, how) {
     }
     p.games.unshift({ result: title, opponent: bot?.name || opp.name, date: new Date().toLocaleDateString(), moves: Math.ceil(game.history().length / 2) });
     p.games = p.games.slice(0, 20); save();
+    /* Chess Arena groups hook: tell groups.js about finished online games only */
+    if (mode === "online" && p.id && typeof window.ChessArenaOnGameEnd === "function") { try { window.ChessArenaOnGameEnd({ result: !winner ? "draw" : score === 1 ? "win" : "loss", playerId: p.id, name: p.name, mode }); } catch (err) {} }
   }
   $("#gameStatus").textContent = `${title} ${how}`;
   $("#resultTitle").textContent = title; $("#resultMessage").textContent = how;
@@ -278,7 +331,7 @@ $("#board").onclick = e => {
   render();
 };
 $("#promotionOptions").onclick = e => {
-  const piece = e.target.dataset.piece; if (!piece) return;
+  const piece = e.target.closest("[data-piece]")?.dataset.piece; if (!piece) return;
   $("#promotionModal").classList.add("off"); humanMove({ ...promotion, promotion: piece });
 };
 $("#undoBtn").onclick = () => {
@@ -305,7 +358,7 @@ $("#resultNewGame").onclick = () => {
 $("#resultHome").onclick = () => { $("#resultModal").classList.add("off"); show("home"); };
 $("#opponentChoices").onclick = e => { const b = e.target.closest("[data-bot]"); if (b) { picked = b.dataset.bot; renderMenus(); } };
 $("#challengeList").onclick = e => { const b = e.target.closest("[data-challenge]"); if (b) { picked = b.dataset.challenge; start(); } };
-$$("[data-practice]").forEach(b => b.onclick = () => { if (picked === "two") picked = "bella"; start(b.dataset.practice); });
+$$("[data-practice]").forEach(b => b.onclick = () => { if (picked === "two") picked = "dev"; start(b.dataset.practice); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-view],[data-open]"); if (b) show(b.dataset.view || b.dataset.open); });
 $("#logo").onclick = () => show("home");
 $("#theme").onchange = e => document.body.dataset.theme = e.target.value;
@@ -320,7 +373,14 @@ function openAuth(m) {
 }
 $("#accountBtn").onclick = () => {
   if (!user) return openAuth("signup");
-  if (confirm("Log out?") && abandon()) { user = ""; rated = false; localStorage.removeItem("ca_current_user"); renderMenus(); }
+  if (confirm("Log out?") && abandon()) {
+    user = ""; rated = false; localStorage.removeItem("ca_current_user");
+    if (window.ChessArenaAccounts && typeof window.ChessArenaAccounts.logout === "function") {
+      try { window.ChessArenaAccounts.logout(); } catch (e) {}
+    }
+    renderMenus();
+    if (typeof window.ChessArenaAdminRefresh === "function") window.ChessArenaAdminRefresh();
+  }
 };
 $("#closeAuth").onclick = () => $("#authModal").classList.add("off");
 $("#switchAuth").onclick = () => openAuth(authMode === "signup" ? "login" : "signup");
@@ -328,15 +388,38 @@ $("#authForm").onsubmit = async e => {
   e.preventDefault();
   const name = $("#username").value.trim(), key = name.toLowerCase(), error = t => $("#authError").textContent = t;
   if (!/^[\w-]{3,18}$/.test(name)) return error("Use 3–18 letters, numbers, _ or - for your username.");
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode($("#password").value));
-  const hash = [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
-  if (authMode === "signup") {
-    if (profiles[key]) return error("That username is already taken on this browser.");
-    profiles[key] = { name, email: $("#emailAddress").value.trim(), passwordHash: hash, ratings: { bullet: 800, blitz: 800, rapid: 800, daily: 800 }, wins: 0, losses: 0, draws: 0, completed: {}, games: [] };
-    save();
-  } else if (profiles[key]?.passwordHash !== hash) return error("Username or password is incorrect.");
+  if (!window.ChessArenaAccounts || typeof window.ChessArenaAccounts.authenticate !== "function") {
+    return error("The account service did not load. Reload the page and try again.");
+  }
+  let result;
+  try {
+    result = await window.ChessArenaAccounts.authenticate({
+      mode: authMode,
+      name,
+      key,
+      email: $("#emailAddress").value.trim(),
+      password: $("#password").value
+    });
+  } catch (err) {
+    return error("Could not reach the account service. Check your connection and try again.");
+  }
+  if (!result || result.error) return error(result?.error || "Could not log in. Try again.");
+
+  if (typeof window.ChessArenaBeforeLogin === "function") {
+    let denied;
+    try { denied = await window.ChessArenaBeforeLogin({ mode: authMode, name, key, email: result.profile.email || "", profile: result.profile }); }
+    catch (err) { return error("Could not check account status. Try again."); }
+    if (denied) {
+      try { await window.ChessArenaAccounts.logout(); } catch (err) {}
+      return error(denied);
+    }
+  }
+
+  profiles[key] = result.profile;
+  save();
   user = key; localStorage.setItem("ca_current_user", key);
   $("#authModal").classList.add("off"); renderMenus();
+  if (typeof window.ChessArenaAdminRefresh === "function") window.ChessArenaAdminRefresh();
 };
 const load = src => new Promise((ok, fail) => {
   const el = document.createElement("script");
@@ -418,24 +501,37 @@ async function online(hostId) {
 $("#hostBtn").onclick = () => online();
 $("#qrCancel").onclick = hangUp;
 const ROLES = ["Verified", "Owner", "CEO", "COO", "CIO", "CTO", "Co-CEO", "Co-COO", "Lead Dev", "Admin"];
-const ADMINS = ['87b5f3b3dce21204df4bd2b2c0e1ae258f4cfaf514ae8d8d79f06495b2267cd6', '63b532cde0ebe1a3f45e7a544171bcc1518701fd14b5c150143e71ab29e471b0', 'a80ee12f58e527f2453fde4a0e42880549bec3d4610012adabaef7f741347da5'];
+const ADMINS = [];
 const ICONS = { Verified: "✔️", Owner: "👑" };
 let grants = {};
 function badgesOf(id) { return (grants[id] || []).filter(r => ROLES.includes(r)).map(r => `${ICONS[r] || "🏷️"} ${r}`); }
 
 $("#timeControl").innerHTML = [[1, "Bullet 1 min"], [3, "Blitz 3 min"], [5, "Blitz 5 min"], [10, "Rapid 10 min"], [15, "Rapid 15 min"], [0, "Daily (no clock)"]].map(([v, t]) => `<option value="${v}" ${v === 5 ? "selected" : ""}>${t}</option>`).join("");
-document.head.insertAdjacentHTML("beforeend", `<style>.card,.tile,.challenge-card,.hero,.dialog{border-radius:20px;box-shadow:0 8px 30px #0004}.cta,.ghost,.opponent,.action-grid button{border-radius:12px;transition:transform .15s,filter .15s}.cta:hover,.ghost:hover,.opponent:hover{transform:translateY(-2px)}.top{background:#1f1e1bcc;backdrop-filter:blur(12px)}body{background:radial-gradient(1000px 500px at 50% -100px,#3a3733,var(--bg))}.row2{display:flex;gap:8px;align-items:center;padding:8px 0;flex-wrap:wrap}.card input{background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:10px}</style>`);
-$("main").insertAdjacentHTML("beforeend", `<section class="view off" id="v-friends"><h1>Friends</h1><div class="card"><p>Your player ID: <b id="myId"></b></p><div class="row2"><input id="friendName" placeholder="Name"><input id="friendId" placeholder="Player ID"><button class="cta" id="friendAdd">Add friend</button></div><div id="friendList"></div></div></section>
+const timePresets = [...$$("[data-time-preset]")];
+function syncTimePresets() {
+  timePresets.forEach(button => {
+    const selected = button.dataset.timePreset === $("#timeControl").value;
+    button.classList.toggle("selected", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+}
+timePresets.forEach(button => button.onclick = () => {
+  $("#timeControl").value = button.dataset.timePreset;
+  syncTimePresets();
+});
+$("#timeControl").addEventListener("change", syncTimePresets);
+syncTimePresets();
+$("main").insertAdjacentHTML("beforeend", `<section class="view off" id="v-friends"><h1>Friends</h1><p class="view-intro">Connect with players by sharing your player ID or adding theirs.</p><div class="card friends-card"><p>Your player ID <b id="myId"></b></p><h2>Add a friend</h2><div class="row2"><input id="friendName" placeholder="Player name" aria-label="Player name"><input id="friendId" placeholder="Player ID" aria-label="Player ID"><button class="cta" id="friendAdd">Add friend</button></div><div id="friendList"></div></div></section>
 <section class="view off" id="v-admin"><h1>Admin panel</h1><div class="card"><div class="row2"><input id="grantId" placeholder="Player ID"><button class="ghost" id="grantMe">Use my ID</button></div><div class="row2">${ROLES.map(r => `<label><input type="checkbox" value="${r}"> ${r}</label>`).join("")}</div><div class="row2"><button class="cta" id="grantSave">Save badges</button><button class="ghost" id="grantFile">Download badges.js</button></div><p class="muted">Upload badges.js next to index.html to publish.</p><div id="grantList"></div></div></section>`);
 $("#nav").insertAdjacentHTML("beforeend", `<button data-view="friends">Friends</button><button data-view="admin" id="adminTab" class="off">Admin</button>`);
 $("#resultHome").insertAdjacentHTML("beforebegin", `<button class="ghost" id="resultFriend">Add opponent as friend</button>`);
 
 async function renderExtras() {
-  const p = me(), isAdmin = !!p?.email && ADMINS.includes(await sha(p.email.toLowerCase()));
+  const p = me(), isAdmin = false;
   $("#adminTab").classList.toggle("off", !isAdmin);
   if (!isAdmin) $("#v-admin").classList.add("off");
   $("#myId").textContent = p?.id || "log in to get one";
-  $("#friendList").innerHTML = (p?.friends || []).map((f, i) => `<div class="row2"><b>${esc(f.name)}</b><span>${badgesOf(f.id).join(" · ")}</span><small>${esc(f.id)}</small><button class="text-button" data-unfriend="${i}">Remove</button></div>`).join("") || "No friends yet.";
+  $("#friendList").innerHTML = (p?.friends || []).map((f, i) => `<div class="row2 friend-row"><b>${esc(f.name)}</b><span>${badgesOf(f.id).join(" · ")}</span><small>${esc(f.id)}</small><button class="text-button" data-unfriend="${i}">Remove</button></div>`).join("") || `<p class="empty-state">No friends yet. Add a player by ID to get started.</p>`;
   $("#grantList").innerHTML = Object.entries(grants).map(([id, r]) => `<div class="row2"><button class="text-button" data-grant="${esc(id)}">${esc(id)}</button><span>${esc(r.join(", "))}</span></div>`).join("");
 }
 function addFriend(name, id) {
@@ -451,21 +547,23 @@ const fill = id => { $("#grantId").value = id; ticks().forEach(t => t.checked = 
 $("#grantId").oninput = e => { const id = e.target.value.trim(); ticks().forEach(t => t.checked = !!grants[id]?.includes(t.value)); };
 $("#grantMe").onclick = () => fill(me().id);
 $("#grantList").onclick = e => { if (e.target.dataset.grant) fill(e.target.dataset.grant); };
-$("#grantSave").onclick = () => {
-  const id = $("#grantId").value.trim(), roles = ticks().filter(t => t.checked).map(t => t.value);
-  if (!/^[0-9a-f]{16}$/.test(id)) return alert("Enter a valid player ID.");
-  if (roles.length) grants[id] = roles; else delete grants[id];
-  renderExtras();
-};
-$("#grantFile").onclick = () => {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([`window.ARENA_BADGES = ${JSON.stringify(grants, null, 2)};\n`], { type: "text/javascript" }));
-  a.download = "badges.js"; a.click();
-};
 document.addEventListener("click", e => { if (e.target.closest("[data-view],#accountBtn,#logo")) identity().then(renderExtras); });
 $("#authForm").addEventListener("submit", () => setTimeout(() => identity().then(renderExtras), 500));
-load("badges.js?" + Date.now()).then(() => grants = window.ARENA_BADGES || {}).catch(() => {}).then(identity).then(renderExtras);
+Promise.resolve().then(identity).then(renderExtras);
 renderMenus();
 const join = new URLSearchParams(location.search).get("join");
 if (join) { history.replaceState(null, "", location.pathname); online(join); }
+
+window.ChessArena = Object.assign(window.ChessArena || {}, {
+  version: 2,
+  state: () => ({ user, profile: me(), grants, admins: ADMINS, roles: ROLES, icons: ICONS }),
+  setGrants: next => { grants = next || {}; renderMenus(); renderExtras(); },
+  refresh: () => { renderMenus(); renderExtras(); },
+  signOut: () => {
+    user = ""; rated = false;
+    try { localStorage.removeItem("ca_current_user"); } catch (e) {}
+    renderMenus();
+  },
+  ensureId: identity
+});
 })();

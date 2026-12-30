@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chess Arena</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style (2).css?v=chess-pieces-6">
 </head>
 <body>
 
   <header class="top">
-    <div class="logo" id="logo">♟ Chess <b>Arena</b></div>
+    <div class="logo" id="logo"><span class="brand-mark" aria-hidden="true">♞</span><span>Chess <b>Arena</b></span></div>
 
     <nav id="nav">
       <button data-view="home" class="on">Home</button>
@@ -33,20 +34,42 @@
 
   <main>
     <section class="view" id="v-home">
-      <div class="hero">
-        <div>
-          <div class="eyebrow">WELCOME TO CHESS ARENA</div>
-          <h1>Think. Play. Improve.</h1>
-          <p>Challenge chess bots, practice tactics, track your ratings, and play with a friend.</p>
-          <div class="row">
-            <button class="cta" data-open="play">Play chess</button>
-            <button class="ghost" data-open="practice">Practice</button>
+      <div class="hero home-hero">
+        <div class="home-copy">
+          <div class="eyebrow">CHESS, WITH ROOM TO THINK.
+            again,gain,grow.
           </div>
+          <h1>Make every<br><span>move count.</span></h1>
+          <p>Play a focused game, take on a new opponent, and build your skills one move at a time.</p>
+          <div class="row">
+            <button class="cta" data-open="play">Play chess <span aria-hidden="true">→</span></button>
+            <button class="ghost" data-open="practice">Explore practice</button>
+          </div>
+          <div class="home-trustline">Bot matches <span>·</span> Friend games <span>·</span> Practice tools</div>
         </div>
-        <div class="hero-piece">♟</div>
+
+        <section class="home-board-panel" aria-label="Chess board preview">
+          <div class="home-board-head">
+            <strong>Your board is ready</strong>
+            <span class="home-board-tag">New game</span>
+          </div>
+          <div class="home-board-frame">
+            <div class="home-chessboard" id="home-board" role="img" aria-label="Chess starting position, White at the bottom">
+              <div class="home-square light"><span class="home-rank">8</span><span class="home-chess-piece black-piece">♜</span></div><div class="home-square dark"><span class="home-chess-piece black-piece">♞</span></div><div class="home-square light"><span class="home-chess-piece black-piece">♝</span></div><div class="home-square dark"><span class="home-chess-piece black-piece">♛</span></div><div class="home-square light"><span class="home-chess-piece black-piece">♚</span></div><div class="home-square dark"><span class="home-chess-piece black-piece">♝</span></div><div class="home-square light"><span class="home-chess-piece black-piece">♞</span></div><div class="home-square dark"><span class="home-chess-piece black-piece">♜</span></div>
+              <div class="home-square dark"><span class="home-rank">7</span><span class="home-chess-piece black-piece">♟</span></div><div class="home-square light"><span class="home-chess-piece black-piece">♟</span></div><div class="home-square dark"><span class="home-chess-piece black-piece">♟</span></div><div class="home-square light"><span class="home-chess-piece black-piece">♟</span></div><div class="home-square dark"><span class="home-chess-piece black-piece">♟</span></div><div class="home-square light"><span class="home-chess-piece black-piece">♟</span></div><div class="home-square dark"><span class="home-chess-piece black-piece">♟</span></div><div class="home-square light"><span class="home-chess-piece black-piece">♟</span></div>
+              <div class="home-square light"><span class="home-rank">6</span></div><div class="home-square dark"></div><div class="home-square light"></div><div class="home-square dark"></div><div class="home-square light"></div><div class="home-square dark"></div><div class="home-square light"></div><div class="home-square dark"></div>
+              <div class="home-square dark"><span class="home-rank">5</span></div><div class="home-square light"></div><div class="home-square dark"></div><div class="home-square light"></div><div class="home-square dark"></div><div class="home-square light"></div><div class="home-square dark"></div><div class="home-square light"></div>
+              <div class="home-square light"><span class="home-rank">4</span></div><div class="home-square dark"></div><div class="home-square light"></div><div class="home-square dark"></div><div class="home-square light"></div><div class="home-square dark"></div><div class="home-square light"></div><div class="home-square dark"></div>
+              <div class="home-square dark"><span class="home-rank">3</span></div><div class="home-square light"></div><div class="home-square dark"></div><div class="home-square light"></div><div class="home-square dark"></div><div class="home-square light"></div><div class="home-square dark"></div><div class="home-square light"></div>
+              <div class="home-square light"><span class="home-rank">2</span><span class="home-chess-piece white-piece">♙</span></div><div class="home-square dark"><span class="home-chess-piece white-piece">♙</span></div><div class="home-square light"><span class="home-chess-piece white-piece">♙</span></div><div class="home-square dark"><span class="home-chess-piece white-piece">♙</span></div><div class="home-square light"><span class="home-chess-piece white-piece">♙</span></div><div class="home-square dark"><span class="home-chess-piece white-piece">♙</span></div><div class="home-square light"><span class="home-chess-piece white-piece">♙</span></div><div class="home-square dark"><span class="home-chess-piece white-piece">♙</span></div>
+              <div class="home-square dark"><span class="home-rank">1</span><span class="home-chess-piece white-piece">♖</span><span class="home-file">a</span></div><div class="home-square light"><span class="home-chess-piece white-piece">♘</span><span class="home-file">b</span></div><div class="home-square dark"><span class="home-chess-piece white-piece">♗</span><span class="home-file">c</span></div><div class="home-square light"><span class="home-chess-piece white-piece">♕</span><span class="home-file">d</span></div><div class="home-square dark"><span class="home-chess-piece white-piece">♔</span><span class="home-file">e</span></div><div class="home-square light"><span class="home-chess-piece white-piece">♗</span><span class="home-file">f</span></div><div class="home-square dark"><span class="home-chess-piece white-piece">♘</span><span class="home-file">g</span></div><div class="home-square light"><span class="home-chess-piece white-piece">♖</span><span class="home-file">h</span></div>
+            </div>
+          </div>
+          <div class="home-board-foot"><span><strong>White</strong> to move</span><span class="home-time">5 min</span></div>
+        </section>
       </div>
 
-      <div class="grid2">
+      <div class="grid2 home-support-grid">
         <div class="card">
           <h2>Your profile</h2>
           <div id="playerSummary"></div>
@@ -56,10 +79,12 @@
           <div id="recentGames">No completed games yet.</div>
         </div>
       </div>
+      <p class="home-credit">Chess Arena is made by Apex Core &amp; Co.</p>
     </section>
 
     <section class="view off" id="v-play">
       <h1>Play chess</h1>
+      <p class="view-intro">Choose an opponent and set a time control that fits your game.</p>
       <div class="card">
         <h2>Choose your opponent</h2>
         <div id="opponentChoices" class="choice-grid"></div>
@@ -67,6 +92,12 @@
 
       <div class="card">
         <h2>Game settings</h2>
+        <div class="quick-presets" role="group" aria-label="Quick time controls">
+          <button type="button" class="preset-chip" data-time-preset="3">3 min blitz</button>
+          <button type="button" class="preset-chip selected" data-time-preset="5">5 min blitz</button>
+          <button type="button" class="preset-chip" data-time-preset="10">10 min rapid</button>
+          <button type="button" class="preset-chip" data-time-preset="0">Untimed</button>
+        </div>
         <div class="form-grid">
           <label>Play as
             <select id="playColor">
@@ -101,18 +132,21 @@
 
     <section class="view off" id="v-ratings">
       <h1>Your ratings</h1>
+      <p class="view-intro">Your current ratings by time control.</p>
       <div id="ratingTiles" class="tiles"></div>
       <p class="muted">Ratings are stored locally on this device.</p>
     </section>
 
     <section class="view off" id="v-challenges">
       <h1>Bot challenges</h1>
-      <p>Challenge opponents with different playing strengths.</p>
+      <p class="view-intro">Take on the roster, learn each style, and track your completed wins.</p>
+      <div id="challengeSummary" class="challenge-summary"></div>
       <div id="challengeList"></div>
     </section>
 
     <section class="view off" id="v-practice">
       <h1>Practice center</h1>
+      <p class="view-intro">Play at your own pace with coaching and review tools when you want them.</p>
       <div class="grid2">
         <div class="card">
           <h2>Free practice</h2>
@@ -232,6 +266,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <script src="bot.js"></script>
   <script src="offline1v1.js"></script>
-  <script src="script.js"></script>
+  <script src="script.js?v=chess-pieces-7"></script>
+  <script src="accounts.js"></script>
+  <script src="admin-addon.js"></script>
+  <script src="groups.js"></script>
 </body>
 </html>

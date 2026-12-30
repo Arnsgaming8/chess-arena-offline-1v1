@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin panel · Chess Arena</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <header class="top">
+    <a class="logo" href="../">♟ Chess <b>Arena</b></a>
+    <nav id="nav" class="off" aria-label="Admin sections">
+      <button type="button" data-tab="overview" class="on">Overview</button>
+      <button type="button" data-tab="users">Bans</button>
+      <button type="button" data-tab="roles">Roles</button>
+      <button type="button" data-tab="notice">Notice</button>
+      <button type="button" data-tab="activity">Activity</button>
+    </nav>
+    <div class="tools">
+      <select id="theme" aria-label="Board theme">
+        <option value="">Green board</option>
+        <option value="brown">Brown board</option>
+        <option value="blue">Blue board</option>
+        <option value="slate">Slate board</option>
+        <option value="rose">Rose board</option>
+      </select>
+      <a class="ghost" href="../">View site</a>
+      <button class="ghost off" id="accountBtn" type="button"></button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Admin gate: opens only for the site owner's admin accounts -->
+    <section class="view" id="gate">
+      <div class="card gate-card">
+        <div class="gate-icon" aria-hidden="true">🔐</div>
+        <h1 id="gateTitle">Admin access</h1>
+        <p id="gateText" class="muted"></p>
+        <div class="row2">
+          <a class="cta" id="gateSite" href="../">Open Chess Arena</a>
+          <button class="ghost" id="gateRetry" type="button">Check again</button>
+        </div>
+        <p class="muted small-note">Admin abilities belong only to the site owner's Chess Arena accounts. Log in on Chess Arena with an admin account, then come back to this page. Admin accounts cannot be added or removed here.</p>
+      </div>
+    </section>
+
+    <!-- Admin panel (admin accounts only) -->
+    <section class="view off" id="app">
+
+      <!-- Overview -->
+      <section class="tab-panel" data-panel="overview">
+        <div class="hero">
+          <div>
+            <div class="eyebrow">CHESS ARENA ADMIN</div>
+            <h1>Moderation center</h1>
+            <p>Ban or unban players, grant role badges, and set a site notice. Changes are saved to the database and go live for everyone right away.</p>
+            <div class="row">
+              <button class="cta" id="heroSave" type="button">💾 Save changes</button>
+              <button class="ghost" data-goto="users" data-focus="#banValue" type="button">Ban a player</button>
+            </div>
+          </div>
+          <div class="hero-piece" aria-hidden="true">🛡️</div>
+        </div>
+
+        <div class="tiles" id="statTiles"></div>
+
+        <div class="grid2">
+          <div class="card">
+            <h2>Save changes</h2>
+            <p id="publishStatus" class="publish-status"></p>
+            <div class="row2">
+              <button class="cta" id="saveBtn" type="button">💾 Save changes</button>
+            </div>
+            <p class="muted small-note">Changes save to the Neon database through the Chess Arena API Worker. Each change saves by itself; the button is there if you want to save again or retry.</p>
+          </div>
+          <div class="card">
+            <h2>How changes go live</h2>
+            <p class="how-step">1️⃣ <b>Change a ban, badge or the notice</b> in this panel.</p>
+            <p class="how-step">2️⃣ <b>It saves to the database</b> in a moment. The status on the left shows when it is saved.</p>
+            <p class="how-step">3️⃣ <b>Players get the update</b> the next time Chess Arena loads. Open pages refresh within a minute.</p>
+            <p class="muted small-note">No files to download or upload. Ban history is kept in the database for both admins.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Recent changes</h2>
+          <div id="recentActivity"></div>
+        </div>
+      </section>
+
+      <!-- Users & bans -->
+      <section class="tab-panel off" data-panel="users">
+        <h1>Users &amp; bans</h1>
+        <div class="card">
+          <h2>Ban a player</h2>
+          <div class="form-grid">
+            <label>Ban by
+              <select id="banType">
+                <option value="playerId">Player ID</option>
+                <option value="username">Username</option>
+                <option value="email">Email</option>
+              </select>
+            </label>
+            <label>Duration
+              <select id="banDuration">
+                <option value="3600000">1 hour</option>
+                <option value="86400000">1 day</option>
+                <option value="604800000">7 days</option>
+                <option value="2592000000">30 days</option>
+                <option value="" selected>Permanent</option>
+              </select>
+            </label>
+            <label class="span-2">Value
+              <input id="banValue" autocomplete="off" spellcheck="false" placeholder="16-character player ID">
+            </label>
+            <label class="span-2">Reason
+              <input id="banReason" maxlength="160" autocomplete="off" placeholder="e.g. Cheating or abusive chat">
+            </label>
+          </div>
+          <div class="row2">
+            <button class="cta" id="banAdd" type="button">🚫 Ban player</button>
+            <select id="banProfilePick" class="auto" aria-label="Pick a profile from this browser">
+              <option value="">Pick a profile in this browser…</option>
+            </select>
+          </div>
+          <div class="error" id="banError"></div>
+          <p class="muted small-note" id="banHint">Tip: a friend can find their player ID under Friends on Chess Arena.</p>
+        </div>
+
+        <div class="card">
+          <h2>Active bans <span class="count-badge" id="activeBanCount"></span></h2>
+          <div id="activeBans"></div>
+        </div>
+
+        <div class="card">
+          <h2>Ban history</h2>
+          <div id="banHistory"></div>
+        </div>
+      </section>
+
+      <!-- Roles & badges -->
+      <section class="tab-panel off" data-panel="roles">
+        <h1>Roles &amp; badges</h1>
+        <div class="card">
+          <h2>Grant role badges</h2>
+          <div class="row2">
+            <input id="grantId" placeholder="Player ID" autocomplete="off" spellcheck="false" aria-label="Player ID">
+            <button class="ghost" id="grantMe" type="button">Use my ID</button>
+          </div>
+          <div class="row2 role-checks" id="roleChecks"></div>
+          <div class="row2">
+            <button class="cta" id="grantSave" type="button">Save badges</button>
+            <button class="ghost" id="grantClear" type="button">Clear roles</button>
+          </div>
+          <div class="error" id="grantError"></div>
+          <p class="muted small-note">Badges show next to the player's name in games and in friend lists. Changes go live right after they are saved.</p>
+        </div>
+        <div class="card">
+          <h2>Players with badges</h2>
+          <div id="grantList"></div>
+        </div>
+      </section>
+
+      <!-- Notice -->
+      <section class="tab-panel off" data-panel="notice">
+        <h1>Site notice</h1>
+        <div class="grid2">
+          <div class="card">
+            <h2>Announcement banner</h2>
+            <label class="check-line"><input type="checkbox" id="noticeEnabled"> Show the notice on the site</label>
+            <label class="field-label" for="noticeText">Notice text</label>
+            <textarea id="noticeText" maxlength="240" rows="4" placeholder="e.g. Live tournament on Friday at 6 PM — everyone is welcome!"></textarea>
+            <div class="row2 between">
+              <small id="noticeCount" class="muted">0 / 240</small>
+              <div class="row2">
+                <button class="cta" id="noticeSave" type="button">Save notice</button>
+                <button class="ghost" id="noticeRemove" type="button">Remove notice</button>
+              </div>
+            </div>
+            <div class="error" id="noticeError"></div>
+          </div>
+          <div class="card">
+            <h2>Preview</h2>
+            <p class="muted">This is how the notice looks at the top of Chess Arena. Players can dismiss it with ×.</p>
+            <div class="preview-frame">
+              <div class="ca-notice-box" id="noticePreviewBox">
+                <span class="ca-notice-icon" aria-hidden="true">📣</span>
+                <p id="noticePreviewText">Nothing to show yet.</p>
+                <button type="button" aria-hidden="true" tabindex="-1">×</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Activity -->
+      <section class="tab-panel off" data-panel="activity">
+        <h1>Activity</h1>
+        <div class="card">
+          <h2>Local activity log</h2>
+          <p class="muted small-note">Only this browser keeps this history. Bans, badges and the notice are saved in the database.</p>
+          <div class="row2"><button class="text-button" id="clearLog" type="button">Clear history</button></div>
+          <div id="activityList"></div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- Confirm dialog -->
+  <div class="modal off" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="dialog">
+      <h2 id="confirmTitle">Are you sure?</h2>
+      <p id="confirmText" class="muted"></p>
+      <div class="row2 modal-actions">
+        <button class="cta" id="confirmOk" type="button">Confirm</button>
+        <button class="ghost" id="confirmCancel" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast off" role="status" aria-live="polite"></div>
+
+  <script src="admin.js"></script>
+</body>
+</html>

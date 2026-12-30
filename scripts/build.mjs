@@ -64,10 +64,20 @@ const siteDir = path.join(root, "site");
 const siteBundle = path.join(siteDir, "offline1v1.js");
 await copyFile(outFile, siteBundle);
 
-const SITE_FILES = ["index.html", "offline1v1.js", "style.css", "bot.js", "script.js"];
+const SITE_FILES = [
+  "index.html", "offline1v1.js", "style.css", "style (2).css", "bot.js", "script.js",
+  "accounts.js", "admin-addon.js", "groups.js", "moderation.js",
+  "admin/index.html", "admin/admin.js", "admin/admin.css"
+];
 const indexHtml = await readFile(path.join(siteDir, "index.html"), "utf8");
-if (!indexHtml.includes('<script src="offline1v1.js"></script>')) {
-  throw new Error("site/index.html is missing the offline1v1.js script tag");
+for (const script of ["offline1v1.js", "accounts.js", "admin-addon.js", "groups.js"]) {
+  if (!indexHtml.includes(`<script src="${script}"></script>`)) {
+    throw new Error(`site/index.html is missing the ${script} script tag`);
+  }
+}
+const adminHtml = await readFile(path.join(siteDir, "admin/index.html"), "utf8");
+if (!adminHtml.includes('<script src="admin.js"></script>')) {
+  throw new Error("site/admin/index.html is missing the admin.js script tag");
 }
 
 const CRC_TABLE = new Uint32Array(256);
@@ -153,9 +163,9 @@ const entries = [];
 for (const name of SITE_FILES) {
   entries.push({ name, data: await readFile(path.join(siteDir, name)) });
 }
-const zipFile = path.join(root, "chess-arena-worker.zip");
+const zipFile = path.join(root, "chess-arena-offline-v2.zip");
 const zip = makeZip(entries);
 await writeFile(zipFile, zip);
 const zipInfo = await stat(zipFile);
 console.log(`Copied offline1v1.js to site/offline1v1.js`);
-console.log(`Built chess-arena-worker.zip (${zipInfo.size} bytes, ${SITE_FILES.length} files)`);
+console.log(`Built chess-arena-offline-v2.zip (${zipInfo.size} bytes, ${SITE_FILES.length} files)`);
