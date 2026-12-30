@@ -66,9 +66,43 @@ const siteDir = path.join(root, "site");
 const siteBundle = path.join(siteDir, "offline1v1.js");
 await copyFile(outFile, siteBundle);
 
+// Stockfish 19 Lite (WASM) engine for move calculation. Source copies live in src/engine.
+const ENGINE_SHA256 = {
+  "stockfish-19-lite-single.js": "2ecba87750dc4dbd47085c1975610980f0cedba87ebab2e47a91f43ba5c3404c",
+  "stockfish-19-lite-single.wasm": "ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de"
+};
+for (const [name, expected] of Object.entries(ENGINE_SHA256)) {
+  const data = await readFile(path.join(root, "src/engine", name));
+  const hash = createHash("sha256").update(data).digest("hex");
+  if (hash !== expected) throw new Error(`src/engine/${name} does not match the expected Stockfish 19 Lite build`);
+  await writeFile(path.join(siteDir, name), data);
+}
+
+// Stockfish is GPLv3: ship the license text and source pointer next to the engine files in the zip.
+const copying = (await read("src/engine/COPYING.txt")).replace(/\r\n/g, "\n").trimEnd();
+const engineNotices = [
+  "Chess Arena - third-party notices",
+  "",
+  "The Stockfish move calculation uses the Stockfish 19 Lite WebAssembly build:",
+  "  stockfish-19-lite-single.js",
+  "  stockfish-19-lite-single.wasm",
+  "",
+  "Source: https://github.com/nmrugg/stockfish.js (release v19.0.2, unmodified builds)",
+  "Upstream Stockfish: https://stockfishchess.org/ and https://github.com/official-stockfish/Stockfish",
+  "License: GNU General Public License, version 3 (GPL-3.0).",
+  "The full license text follows. It is also in src/engine/COPYING.txt.",
+  "",
+  "----------------------------------------------------------------------",
+  "",
+  copying,
+  ""
+].join("\n");
+await writeFile(path.join(siteDir, "THIRD_PARTY_NOTICES.txt"), engineNotices, "utf8");
+
 const SITE_FILES = [
   "index.html", "offline1v1.js", "style.css", "style (2).css", "bot.js", "script.js",
   "accounts.js", "admin-addon.js", "groups.js", "moderation.js",
+  ...Object.keys(ENGINE_SHA256), "THIRD_PARTY_NOTICES.txt",
   "admin/index.html", "admin/admin.js", "admin/admin.css"
 ];
 const indexHtml = await readFile(path.join(siteDir, "index.html"), "utf8");
@@ -76,6 +110,9 @@ for (const script of ["offline1v1.js", "accounts.js", "admin-addon.js", "groups.
   if (!indexHtml.includes(`<script src="${script}"></script>`)) {
     throw new Error(`site/index.html is missing the ${script} script tag`);
   }
+}
+if (!indexHtml.includes('id="coachCards"')) {
+  throw new Error("site/index.html is missing the #coachCards container");
 }
 const adminHtml = await readFile(path.join(siteDir, "admin/index.html"), "utf8");
 if (!adminHtml.includes('<script src="admin.js"></script>')) {

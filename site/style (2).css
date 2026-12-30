@@ -653,3 +653,136 @@ small { color: var(--matte-muted); }
 }
 .home-chess-piece .piece { width: 90%; height: 90%; }
 .promotion-options .piece { width: 64px; height: 64px; }
+
+:root { color-scheme: dark; }
+input, select, textarea { color-scheme: dark; }
+
+/* Header account button (avatar + name), used by script.js renderMenus(). */
+#accountBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 12px 6px 7px;
+  border-radius: 11px;
+  text-align: left;
+}
+.account-avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border: 1px solid #445049;
+  border-radius: 50%;
+  background: #2a332d;
+  color: #c5e9a0;
+  font-size: .82rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.account-avatar svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.account-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  line-height: 1.15;
+}
+.account-copy strong {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--matte-text);
+  font-size: .8rem;
+  font-weight: 700;
+}
+.account-copy small {
+  color: var(--matte-muted);
+  font-size: .66rem;
+  font-weight: 600;
+}
+
+/* Coach cards in the Practice center, filled by script.js renderMenus(). */
+.coach-section { margin-top: 24px; }
+.coach-section > h2 {
+  margin: 0 0 3px;
+  color: var(--matte-text);
+  font-size: 1.15rem;
+  letter-spacing: -.02em;
+}
+.coach-section > .view-intro { margin: 0; }
+.coach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 13px;
+  margin-top: 14px;
+}
+.coach-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 17px;
+  border: 1px solid var(--matte-line);
+  border-radius: 14px;
+  background: var(--matte-surface);
+  box-shadow: 0 5px 18px rgba(0,0,0,.16);
+}
+.coach-card-top { display: flex; align-items: center; gap: 12px; }
+.coach-avatar {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  border: 1px solid #3a453d;
+  border-radius: 12px;
+  background: #1b211d;
+  font-size: 1.45rem;
+  line-height: 1;
+}
+.coach-card-name { min-width: 0; }
+.coach-card-name h2 {
+  margin: 0;
+  color: var(--matte-text);
+  font-size: 1rem;
+  letter-spacing: -.015em;
+}
+.coach-card-name p { margin: 2px 0 0; color: var(--matte-muted); font-size: .78rem; }
+.coach-rating {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid #343d36;
+  border-radius: 10px;
+  background: #1b211d;
+}
+.coach-rating span { color: var(--matte-muted); font-size: .72rem; }
+.coach-rating strong { color: #c5e9a0; font-size: .95rem; font-variant-numeric: tabular-nums; }
+.coach-description { flex: 1; margin: 0; color: var(--matte-muted); font-size: .84rem; line-height: 1.5; }
+.coach-card .cta { min-height: 39px; margin-top: auto; }
+
+@media (max-width: 680px) {
+  #accountBtn { gap: 7px; padding: 5px 9px 5px 6px; }
+  .account-avatar { width: 28px; height: 28px; flex-basis: 28px; font-size: .74rem; }
+  .account-avatar svg { width: 15px; height: 15px; }
+  .account-copy strong { max-width: 96px; font-size: .75rem; }
+  .account-copy small { font-size: .62rem; }
+  .coach-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 420px) {
+  .account-avatar { display: none; }
+  #accountBtn { padding: 8px 10px; }
+  .account-copy strong { max-width: 128px; }
+}

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chess Arena</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="style (2).css?v=chess-pieces-6">
+  <link rel="stylesheet" href="style (2).css?v=darkmode-1">
 </head>
 <body>
 
@@ -36,9 +36,7 @@
     <section class="view" id="v-home">
       <div class="hero home-hero">
         <div class="home-copy">
-          <div class="eyebrow">CHESS, WITH ROOM TO THINK.
-            again,gain,grow.
-          </div>
+          <div class="eyebrow">CHESS, WITH ROOM TO THINK.</div>
           <h1>Make every<br><span>move count.</span></h1>
           <p>Play a focused game, take on a new opponent, and build your skills one move at a time.</p>
           <div class="row">
@@ -84,7 +82,7 @@
 
     <section class="view off" id="v-play">
       <h1>Play chess</h1>
-      <p class="view-intro">Choose an opponent and set a time control that fits your game.</p>
+      <p class="view-intro">Choose an AI opponent by its estimated rating and set a time control that fits your game.</p>
       <div class="card">
         <h2>Choose your opponent</h2>
         <div id="opponentChoices" class="choice-grid"></div>
@@ -107,14 +105,6 @@
             </select>
           </label>
 
-          <label>Difficulty
-            <select id="difficulty">
-              <option value="easy">Easy</option>
-              <option value="normal" selected>Normal</option>
-              <option value="hard">Hard</option>
-            </select>
-          </label>
-
           <label>Time control
             <select id="timeControl">
               <option value="0">Unlimited</option>
@@ -126,6 +116,7 @@
             </select>
           </label>
         </div>
+        <p class="muted">Each bot uses its own search depth and move accuracy. Ratings are estimates for this browser engine.</p>
         <button class="cta wide" id="startGame">Start game</button>
       </div>
     </section>
@@ -163,6 +154,11 @@
           <p>Practice thinking about your moves.</p>
           <button class="cta" data-practice="review">Start review</button>
         </div>
+      </div>
+      <div class="coach-section">
+        <h2>Choose a coach</h2>
+        <p class="view-intro">Play a full game and get move feedback, hints, and a post-game learning moment.</p>
+        <div id="coachCards" class="coach-grid"></div>
       </div>
     </section>
 
@@ -266,7 +262,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <script src="bot.js"></script>
   <script src="offline1v1.js"></script>
-  <script src="script.js?v=chess-pieces-7"></script>
+  <script src="script.js?v=chess-pieces-8"></script>
   <script src="accounts.js"></script>
   <script src="admin-addon.js"></script>
   <script src="groups.js"></script>
