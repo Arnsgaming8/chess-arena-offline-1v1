@@ -66,11 +66,6 @@ const BOTS = [
     win: ["Good technique. Review how you turned the advantage into a win."],
     lose: ["Let's study the endgame and find the last moment to resist."],
     draw: ["A precise game. We can still look for a way to press."] }) },
-  { id: "hikaru", name: "Hikaru", role: "Grandmaster · tactical player", av: "⚡", elo: 2792, depth: 5, nodes: 48000, margin: 2, blunder: .001, L: coach(serious, {
-    start: ["Let's calculate forcing moves and look for practical chances.", "Checks, captures, threats. Find the move that makes your opponent solve a problem."],
-    win: ["Nice conversion. Check where you created the decisive threat."],
-    lose: ["Let's review the critical tactic and find the defensive resource."],
-    draw: ["A sharp game. Review the moments where the initiative changed."] }) },
   { id: "magnus", name: "Magnus", role: "Grandmaster · positional player", av: "♔", elo: 2804, depth: 5, nodes: 52000, margin: 1, blunder: 0, L: coach(serious, {
     start: ["Let's improve every piece and make the position easier to play.", "Small advantages matter. Keep improving your worst-placed piece."],
     win: ["Good technique. Review how you turned the advantage into a win."],
@@ -100,10 +95,10 @@ const advancedBot = (id, name, role, av, elo, depth, nodes, margin, blunder) => 
 });
 
 BOTS.push(
-  advancedBot("milo", "Milo", "Developing player", "♟", 1500, 2, 6500, 145, .30),
-  advancedBot("tara", "Tara", "Club player", "♝", 1200, 2, 10000, 62, .12),
+  advancedBot("milo", "Milo", "Developing player", "♝", 1500, 2, 6500, 145, .30),
+  advancedBot("tara", "Tara", "Club player", "♟", 1200, 2, 10000, 62, .12),
   advancedBot("imani", "Imani", "Tactical player", "♘", 1600, 3, 15000, 34, .06),
   advancedBot("arden", "Arden", "Expert", "♜", 2000, 4, 22000, 16, .025),
   advancedBot("hikaru-nakamura", "Hikaru Nakamura", "Grandmaster · tactical player", "♛", 2792, 5, 48000, 2, .001),
-  advancedBot("orion", "GM Orion", "Top engine challenge", "🤖♛", 3200, 5, 36000, 2, 0)
+  advancedBot("orion", "GM Orion", "Top engine challenge", "⚡", 3200, 5, 36000, 2, 0)
 );
