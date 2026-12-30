@@ -1,0 +1,58 @@
+name: Publish piece-restore UI and Stockfish bot-only build
+on:
+  push:
+    paths:
+      - .github/workflows/publish-live-ui-stockfish-3.yml
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Update site files, engine sources, docs and zip
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BASE="https://chess-arena-stockfish-test.arnavjug-04f.workers.dev"
+          get() {
+            local url="$1" out="$2" want="$3" tmp=""
+            for try in 1 2 3 4 5; do
+              tmp="$(mktemp)"
+              if curl -fsSL --max-time 120 "$BASE$url?cb=$RANDOM$try" -o "$tmp" && [ "$(sha256sum "$tmp" | cut -d' ' -f1)" = "$want" ]; then
+                mkdir -p "$(dirname "$out")"
+                mv "$tmp" "$out"
+                return 0
+              fi
+              rm -f "$tmp"
+              sleep 3
+            done
+            echo "Download or hash check failed: $url" >&2
+            return 1
+          }
+          get "/index.html" "site/index.html" "838f394fa18a8b5ba35c205b619d4b9e73358a99d2c80ccc4f202000d742796f"
+          get "/style%20(2).css" "site/style (2).css" "c5ef905214c294de98156d5dcea38fe1844f63ee1453fa49096b9876f40c9229"
+          get "/bot.js" "site/bot.js" "d3061f029d4549374e2f323705ed8fbef7390c38d039f39de6f2090860ea3627"
+          get "/script.js" "site/script.js" "b7a0a80b9b023ed91635c541af67ce6f0326216332aa9cf7f650bb4220d79d08"
+          get "/stockfish-19-lite-single.js" "src/engine/stockfish-19-lite-single.js" "2ecba87750dc4dbd47085c1975610980f0cedba87ebab2e47a91f43ba5c3404c"
+          get "/stockfish-19-lite-single.wasm" "src/engine/stockfish-19-lite-single.wasm" "ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de"
+          get "/COPYING.txt" "src/engine/COPYING.txt" "0b383d5a63da644f628d99c33976ea6487ed89aaa59f0b3257992deac1171e6b"
+          get "/scripts/build.mjs" "scripts/build.mjs" "a33118129f34db6db0488c8293dbe243d212cc9e51e426c6352d35b4051405cb"
+          get "/README.md" "README.md" "bacb3629ffd24d3cde89df646488ec8e0f5fcc8b1c608f437964a82fdef141d8"
+          get "/THIRD_PARTY_NOTICES.md" "THIRD_PARTY_NOTICES.md" "db773693ae3b0e0d4f2a7a635cd6a7a27836b44094c7ec7fb6843e13d4a1e510"
+          node scripts/build.mjs
+          test "$(sha256sum offline1v1.js | cut -d' ' -f1)" = "b5975c692458ecacd7148f753d811fdb91366df975289f4474366e51af4582e1"
+          test "$(sha256sum site/offline1v1.js | cut -d' ' -f1)" = "b5975c692458ecacd7148f753d811fdb91366df975289f4474366e51af4582e1"
+          test "$(sha256sum site/THIRD_PARTY_NOTICES.txt | cut -d' ' -f1)" = "36b4d9f6fd2a335f67b550aeec898725569dfce9e069455ea7da0af6f2493fb8"
+          test "$(sha256sum chess-arena-admin-and-offline-v3.zip | cut -d' ' -f1)" = "b436b5f47d50ab39947f96d529f126a0b7e5d9eb8224c2b8f1b15dfe95ae489e"
+          test "$(unzip -Z1 chess-arena-admin-and-offline-v3.zip | wc -l)" = "16"
+          git rm -q .github/workflows/publish-live-ui-stockfish-3.yml
+          git add -A
+          git status --short
+          git diff --cached --stat
+          git commit -m "Keep the live game UI; use Stockfish only for the opponent's moves"
+          git push
