@@ -79,8 +79,7 @@ Chess, Beginner, Intermediate, Advanced, Master, Adaptive, Athletes, Top
 Players, Personalities, Visualization, Engine). Use the group chips to switch
 groups; Creators and Musicians are not included. The Coaches page uses the same
 pick-a-card selection as the Play page, with the coach portraits and a lesson
-card that shows the picked coach's Stockfish Skill Level and think time.
-Inside a bot game the page
+card for the picked coach. Inside a bot game the page
 keeps the original live UI; the only change there is that Stockfish picks the
 opponent's moves. Online games also send an end-of-game signal for rematch and
 award a win if the opponent disconnects. The live site changes often. If its UI
