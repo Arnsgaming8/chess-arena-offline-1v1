@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chess Arena</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="style (2).css?v=piece-restore-2">
+  <link rel="stylesheet" href="style (2).css?v=chess-arena-v5">
 </head>
 <body>
 
@@ -92,9 +92,13 @@
       <div class="card">
         <h2>Game settings</h2>
         <div class="quick-presets" role="group" aria-label="Quick time controls">
+          <button type="button" class="preset-chip" data-time-preset="1">1 min bullet</button>
           <button type="button" class="preset-chip" data-time-preset="3">3 min blitz</button>
           <button type="button" class="preset-chip selected" data-time-preset="5">5 min blitz</button>
+          <button type="button" class="preset-chip" data-time-preset="7">7 min blitz</button>
           <button type="button" class="preset-chip" data-time-preset="10">10 min rapid</button>
+          <button type="button" class="preset-chip" data-time-preset="15">15 min rapid</button>
+          <button type="button" class="preset-chip" data-time-preset="20">20 min rapid</button>
           <button type="button" class="preset-chip" data-time-preset="0">Untimed</button>
         </div>
         <div class="form-grid">
@@ -112,8 +116,10 @@
               <option value="1">1 minute</option>
               <option value="3">3 minutes</option>
               <option value="5" selected>5 minutes</option>
+              <option value="7">7 minutes</option>
               <option value="10">10 minutes</option>
               <option value="15">15 minutes</option>
+              <option value="20">20 minutes</option>
             </select>
           </label>
         </div>
@@ -265,7 +271,11 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <script src="bot.js?v=roster-motion-1"></script>
   <script src="offline1v1.js"></script>
-  <script src="script.js?v=roster-motion-2"></script>
+  <script>
+    // Chess Arena online 1v1 lobby Worker (quick match + private invite).
+    window.CHESS_ARENA_BACKEND = "https://chess-arena-lobby.arnavjug-04f.workers.dev";
+  </script>
+  <script src="script.js?v=chess-arena-v5"></script>
   <script src="accounts.js"></script>
   <script src="admin-addon.js"></script>
   <script src="groups.js"></script>
