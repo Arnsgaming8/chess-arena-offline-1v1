@@ -1,0 +1,30 @@
+name: Publish same-device animation fix
+
+on:
+  push:
+    paths:
+      - .github/workflows/publish-same-device-anim-fix.yml
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply animation fix
+        run: node scripts/apply-same-device-anim-fix.mjs
+      - name: Build chess-arena-v5.zip
+        run: node scripts/build.mjs
+      - name: Commit v5 update and remove temporary workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add chess-arena-v5.zip site/script.js site/style.css scripts/build.mjs site/offline1v1.js offline1v1.js
+          git rm -q .github/workflows/publish-same-device-anim-fix.yml scripts/apply-same-device-anim-fix.mjs
+          git commit -m "Keep same-device piece slides and mate strike aligned after rotation"
+          git push
