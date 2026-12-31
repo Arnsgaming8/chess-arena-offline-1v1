@@ -21,10 +21,11 @@ https://chessarena.adipatel03.workers.dev/:
   `admin-addon.js`, `groups.js`, `moderation.js` (old helper file, not loaded now),
   `stockfish-19-lite-single.js`, `stockfish-19-lite-single.wasm` and
   `THIRD_PARTY_NOTICES.txt` (Stockfish GPL license text, not loaded by the page).
-- The `avatars/` folder holds 185 original SVG bot icons, one for each
-  Play page bot (Engine bots use numbered chip icons). They are drawn in the
-  flat-vector style of the Chess.com bot icons and are not copied from
-  Chess.com. Keep this folder next to `index.html`.
+- The `avatars/` folder holds 193 original SVG icons: one for each Play page
+  bot (Engine bots use numbered chip icons) and one for each of the 8 coaches.
+  They are drawn in the flat-vector style of the Chess.com bot icons and are
+  not copied from Chess.com. The Play page and the Coaches page use them. Keep
+  this folder next to `index.html`.
 - The `admin/` folder holds the admin panel: `admin/index.html`,
   `admin/admin.js`, `admin/admin.css`.
 - `index.html` already loads every needed script, so no code edits are needed.
@@ -76,7 +77,10 @@ the Stockfish engine, and the Play page roster is now the Chess.com bots. The
 Play page shows those bots in 13 groups (Endgame Heroes, Best of 2026, New to
 Chess, Beginner, Intermediate, Advanced, Master, Adaptive, Athletes, Top
 Players, Personalities, Visualization, Engine). Use the group chips to switch
-groups; Creators and Musicians are not included. Inside a bot game the page
+groups; Creators and Musicians are not included. The Coaches page uses the same
+pick-a-card selection as the Play page, with the coach portraits and a lesson
+card that shows the picked coach's Stockfish Skill Level and think time.
+Inside a bot game the page
 keeps the original live UI; the only change there is that Stockfish picks the
 opponent's moves. Online games also send an end-of-game signal for rematch and
 award a win if the opponent disconnects. The live site changes often. If its UI
@@ -88,23 +92,30 @@ The opponent's moves in bot games are calculated by Stockfish 19 Lite
 (WebAssembly) in the browser. Every bot also sets Stockfish's **Skill Level**.
 The coaches use: Coach Jasmin 0, Coach Vayu 3, Coach Nova 6, Coach Teo 9,
 Coach Oz 12, Coach Fries 14, Coach Gir 17 and Coach Magnus 20. Stronger coaches
-use a higher level. The other bots on the Play page follow the same Elo-to-skill
-ladder: a bot's Elo sits between the two nearest coach Elo values, the skill is
-interpolated between those coaches, rounded and kept in 0-20. The Play page bots use
-their Chess.com ratings: bots at 600 Elo or less get skill 0, bots at 2804 Elo
-or more get skill 20, and the bots in between follow the ladder. Every bot must
-set a skill in `bot.js`; the build check fails if one is missing or does not
-match the ladder, and the runtime fallback for a missing skill is 20 (full
-strength). The build check also fails if a Play page bot is in the Creators or
-Musicians group, or if its icon file in `avatars/` is missing. Stockfish only
-calculates moves: the game screen, move history, hints, coach feedback, game
-review and every other part of a game are the original live site code and UI. Hints, coach feedback and game review
-still use the site's built-in chess engine, as on the live site. The two engine
-files are in the zip next to `index.html`, so the page loads them from the same
-Worker; the engine makes no other network call. If the engine cannot load or
-start, or if it stops answering, the opponent's move falls back to the built-in
-chess engine. That fallback is a quick, capped search and does not use the
-opponent's Stockfish Skill Level; reload the page to try Stockfish again.
+use a higher level. Each coach also sets a think time in `bot.js`: Coach Jasmin
+200 ms, Coach Vayu 350 ms, Coach Nova 550 ms, Coach Teo 800 ms, Coach Oz 1.1 s,
+Coach Fries 1.4 s, Coach Gir 1.9 s and Coach Magnus 2.5 s. Weaker coaches think
+for less time and stronger coaches think for more time. For coaches Stockfish
+gets `go movetime <think time>`, so the coach searches for its own time before
+it moves. The other bots on the Play page follow the same Elo-to-skill ladder:
+a bot's Elo sits between the two nearest coach Elo values, the skill is
+interpolated between those coaches, rounded and kept in 0-20. The Play page bots
+use their Chess.com ratings: bots at 600 Elo or less get skill 0, bots at 2804
+Elo or more get skill 20, and the bots in between follow the ladder. Every bot
+must set a skill in `bot.js`; the build check fails if one is missing or does
+not match the ladder, and the runtime fallback for a missing skill is 20 (full
+strength). The build check also fails if a coach has no think time, if a coach's
+skill or think time does not rise with coach strength, if a Play page bot is in
+the Creators or Musicians group, or if any bot or coach icon file in `avatars/`
+is missing. Stockfish only calculates moves: the game screen, move history,
+hints, coach feedback, game review and every other part of a game are the
+original live site code and UI. Hints, coach feedback and game review still use
+the site's built-in chess engine, as on the live site. The two engine files are
+in the zip next to `index.html`, so the page loads them from the same Worker;
+the engine makes no other network call. If the engine cannot load or start, or
+if it stops answering, the opponent's move falls back to the built-in chess
+engine. That fallback is a quick, capped search and does not use the opponent's
+Stockfish Skill Level; reload the page to try Stockfish again.
 
 `stockfishchess.org` is the Stockfish home page. It has desktop and mobile
 downloads, not a browser engine file. The browser build used here is Stockfish.js
