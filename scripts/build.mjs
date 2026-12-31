@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file) => readFile(path.join(root, file), "utf8");
-const ZIP_NAME = "chess-arena-v4.zip";
+const ZIP_NAME = "chess-arena-v5.zip";
 const ZIP_URL = `https://raw.githubusercontent.com/Arnsgaming8/chess-arena-offline-1v1/main/${ZIP_NAME}`;
 
 const [chess, qrcode, pako, jsqr, app] = await Promise.all([
@@ -118,6 +118,19 @@ if (!indexHtml.includes('id="coachCards"')) {
 const siteScript = await readFile(path.join(siteDir, "script.js"), "utf8");
 if (!siteScript.includes('const STOCKFISH_SRC = "stockfish-19-lite-single.js"') || !siteScript.includes("async function botPick(")) {
   throw new Error("site/script.js is missing the Stockfish move calculation for the bot");
+}
+// Online 1v1 (quick match + private invite) uses the lobby Worker; Offline 1v1 and Groups stay in the same zip.
+const LOBBY_BACKEND = "https://chess-arena-lobby.arnavjug-04f.workers.dev";
+if (!indexHtml.includes(`window.CHESS_ARENA_BACKEND = "${LOBBY_BACKEND}"`)) {
+  throw new Error("site/index.html must point CHESS_ARENA_BACKEND at the online 1v1 lobby Worker");
+}
+for (const marker of ["id=\"findOpponentBtn\"", "id=\"hostBtn\"", "function relayConnection(", "function online(", "window.ChessArenaOnGameEnd"]) {
+  if (!siteScript.includes(marker)) throw new Error(`site/script.js is missing the online 1v1 marker ${marker}`);
+}
+const offlineTagAt = indexHtml.indexOf('<script src="offline1v1.js"></script>');
+const mainScriptAt = indexHtml.indexOf('<script src="script.js');
+if (offlineTagAt < 0 || mainScriptAt < 0 || offlineTagAt > mainScriptAt) {
+  throw new Error("site/index.html must load offline1v1.js before script.js so Offline 1v1 stays available");
 }
 if (/\b(judgeMove|coachVerdict|VERDICT_NAMES|localJudge)\b/.test(siteScript)) {
   throw new Error("site/script.js must use Stockfish only for the opponent's moves");
