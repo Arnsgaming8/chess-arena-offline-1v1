@@ -151,7 +151,15 @@ accounts with `GET /api/admin/players?q=`. The Worker stores a rating revision
 (`ratingRev`) on the account, so a browser copy from before the change cannot
 overwrite the new ratings when the player syncs. An open Chess Arena page picks
 up the new rating within about a minute, and the next login always shows it.
-Only accounts made on Chess Arena are changed. The API Worker source is
+Every rating change is saved in the `rating_history` table with the admin who
+made it, the time, the target, the time controls and each account's earlier
+and new ratings. The **Rating change history** card in the Ratings tab loads
+`GET /api/admin/ratings/history`, so every admin on any browser sees the same
+list. **Undo** on a change calls `POST /api/admin/ratings/undo`: it puts the
+recorded earlier ratings back for the accounts in that change, raises their
+rating revision again, and marks the change as undone with the admin's name
+and the time. The Worker creates the `rating_history` table itself on first
+use. Only accounts made on Chess Arena are changed. The API Worker source is
 `worker/chess-arena-api.js`; the deployed `chess-arena-api` Worker runs that
 file (the same file is in the `chess-arena-admin` repository).
 
