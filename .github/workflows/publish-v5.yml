@@ -1,0 +1,32 @@
+name: Publish chess-arena-v5 zip
+
+on:
+  push:
+    paths:
+      - .github/workflows/publish-v5.yml
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply v5 frontend patches
+        run: node scripts/apply-v5-frontend.mjs
+      - name: Build chess-arena-v5.zip
+        run: node scripts/build.mjs
+      - name: Commit v5 files and remove temporary workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add chess-arena-v5.zip site/script.js "site/style (2).css" site/offline1v1.js offline1v1.js
+          git rm -q .github/workflows/publish-v5.yml scripts/apply-v5-frontend.mjs
+          git commit -m "Publish chess-arena-v5.zip with online 1v1, offline 1v1, groups and Stockfish"
+          git push
