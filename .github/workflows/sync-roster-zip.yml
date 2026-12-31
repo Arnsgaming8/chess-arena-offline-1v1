@@ -1,0 +1,36 @@
+name: Sync Chess Arena zip and README
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download and verify files
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-delay 5 -o /tmp/chess-arena-v5.zip "https://tmpfiles.org/dl/1798746717.0b1048ea1b2217ec/wIepAOBWcGaR/chess-arena-v5.zip"
+          curl -fsSL --retry 5 --retry-delay 5 -o /tmp/README.md "https://tmpfiles.org/dl/1798746748.2f63c5064a6c7e44/wdelAdBYM956/readme.md"
+          echo "1733b54eb57617ca15b83fe579c8b58afbcc572694a88c8c4e6e40bc131cee7e  /tmp/chess-arena-v5.zip" | sha256sum -c -
+          echo "62728646916be5a7da7ed67de5c73d621a47dddcaa22d502c199c9de922c87a7  /tmp/README.md" | sha256sum -c -
+          unzip -t /tmp/chess-arena-v5.zip > /dev/null
+          cp /tmp/chess-arena-v5.zip chess-arena-v5.zip
+          cp /tmp/README.md README.md
+      - name: Commit files
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add chess-arena-v5.zip README.md
+          if git diff --cached --quiet; then echo "Already up to date"; exit 0; fi
+          git commit -m "Update zip and README for Chess.com bot roster and new avatars"
+          git push origin HEAD:main
