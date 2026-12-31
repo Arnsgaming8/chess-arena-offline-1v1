@@ -1,0 +1,29 @@
+name: Publish ratings update (temp)
+on: push
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify
+        run: |
+          set -euo pipefail
+          ZIPURL=$(curl -fsSL -A "Mozilla/5.0" "https://tmpfiles.org/w7evAAPt6eEX/chess-arena-v5.zip" | grep -oE 'https://tmpfiles.org/dl/[^"<> ]+' | head -1)
+          MDURL=$(curl -fsSL -A "Mozilla/5.0" "https://tmpfiles.org/w3eeAzPwKPwy/readme.md" | grep -oE 'https://tmpfiles.org/dl/[^"<> ]+' | head -1)
+          curl -fsSL -A "Mozilla/5.0" "$ZIPURL" -o /tmp/chess-arena-v5.zip
+          curl -fsSL -A "Mozilla/5.0" "$MDURL" -o /tmp/README.md
+          echo "c7eaa6b633ca81d39a38a078d6eab0829e7ff0a702afc45b280b1bba3fec4e7a  /tmp/chess-arena-v5.zip" | sha256sum -c -
+          echo "4a475fa97a05e6b7a2be68307b9bdad43b8d9643131370564020d327c1edcb8e  /tmp/README.md" | sha256sum -c -
+          unzip -t /tmp/chess-arena-v5.zip > /dev/null
+          cp /tmp/chess-arena-v5.zip chess-arena-v5.zip
+          cp /tmp/README.md README.md
+      - name: Commit
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add chess-arena-v5.zip README.md
+          git diff --cached --quiet || git commit -m "Publish admin ratings update (site zip + README) [skip ci]"
+          git push
