@@ -21,6 +21,10 @@ https://chessarena.adipatel03.workers.dev/:
   `admin-addon.js`, `groups.js`, `moderation.js` (old helper file, not loaded now),
   `stockfish-19-lite-single.js`, `stockfish-19-lite-single.wasm` and
   `THIRD_PARTY_NOTICES.txt` (Stockfish GPL license text, not loaded by the page).
+- The `avatars/` folder holds 185 original SVG bot icons, one for each
+  Play page bot (Engine bots use numbered chip icons). They are drawn in the
+  flat-vector style of the Chess.com bot icons and are not copied from
+  Chess.com. Keep this folder next to `index.html`.
 - The `admin/` folder holds the admin panel: `admin/index.html`,
   `admin/admin.js`, `admin/admin.css`.
 - `index.html` already loads every needed script, so no code edits are needed.
@@ -63,12 +67,16 @@ results count for Groups.
 
 ## UI update
 
-`index.html`, `style (2).css`, `bot.js` and `script.js` come from the live site
+`index.html`, `style (2).css`, `bot.js` and `script.js` start from the live site
 at chessarena.adipatel03.workers.dev (UI tag `roster-motion-1`: the "Make every
-move count" home page, the Coaches tab with the coach roster, coach tips,
-animated pieces and the updated bots). The zip adds Online 1v1 wiring, the
-Offline 1v1 and Groups add-ons, the Groups hook in `script.js`, the signed-in
-account button styles and the Stockfish engine. Inside a bot game the page
+move count" home page, the Coaches tab with the coach roster, coach tips and
+animated pieces). The zip adds Online 1v1 wiring, the Offline 1v1 and Groups
+add-ons, the Groups hook in `script.js`, the signed-in account button styles and
+the Stockfish engine, and the Play page roster is now the Chess.com bots. The
+Play page shows those bots in 13 groups (Endgame Heroes, Best of 2026, New to
+Chess, Beginner, Intermediate, Advanced, Master, Adaptive, Athletes, Top
+Players, Personalities, Visualization, Engine). Use the group chips to switch
+groups; Creators and Musicians are not included. Inside a bot game the page
 keeps the original live UI; the only change there is that Stockfish picks the
 opponent's moves. Online games also send an end-of-game signal for rematch and
 award a win if the opponent disconnects. The live site changes often. If its UI
@@ -82,13 +90,15 @@ The coaches use: Coach Jasmin 0, Coach Vayu 3, Coach Nova 6, Coach Teo 9,
 Coach Oz 12, Coach Fries 14, Coach Gir 17 and Coach Magnus 20. Stronger coaches
 use a higher level. The other bots on the Play page follow the same Elo-to-skill
 ladder: a bot's Elo sits between the two nearest coach Elo values, the skill is
-interpolated between those coaches, rounded and kept in 0-20. This gives dev 0,
-Tara 5, Milo 7, Imani 8, Arden 11, Hikaru Nakamura 19, GM Vasu 20, Magnus 20 and
-GM Orion 20. Every bot must set a skill in `bot.js`; the build check fails if one
-is missing or does not match the ladder, and the runtime fallback for a missing
-skill is 20 (full strength). Stockfish only calculates moves: the game screen,
-move history, hints, coach feedback, game review and every other part of a game
-are the original live site code and UI. Hints, coach feedback and game review
+interpolated between those coaches, rounded and kept in 0-20. The Play page bots use
+their Chess.com ratings: bots at 600 Elo or less get skill 0, bots at 2804 Elo
+or more get skill 20, and the bots in between follow the ladder. Every bot must
+set a skill in `bot.js`; the build check fails if one is missing or does not
+match the ladder, and the runtime fallback for a missing skill is 20 (full
+strength). The build check also fails if a Play page bot is in the Creators or
+Musicians group, or if its icon file in `avatars/` is missing. Stockfish only
+calculates moves: the game screen, move history, hints, coach feedback, game
+review and every other part of a game are the original live site code and UI. Hints, coach feedback and game review
 still use the site's built-in chess engine, as on the live site. The two engine
 files are in the zip next to `index.html`, so the page loads them from the same
 Worker; the engine makes no other network call. If the engine cannot load or
