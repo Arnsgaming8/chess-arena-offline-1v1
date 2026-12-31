@@ -562,6 +562,7 @@ function finish(winner, how) {
     /* Chess Arena groups hook: tell groups.js about finished online games only */
     if (mode === "online" && p.id && typeof window.ChessArenaOnGameEnd === "function") { try { window.ChessArenaOnGameEnd({ result: !winner ? "draw" : score === 1 ? "win" : "loss", playerId: p.id, name: p.name, mode }); } catch (err) {} }
   }
+  if (mode === "online") conn?.send({ ended: true });
   $("#gameStatus").textContent = `${title} ${how}`;
   $("#resultTitle").textContent = title; $("#resultMessage").textContent = how;
   $("#resultModal").classList.remove("off");
@@ -653,7 +654,7 @@ $("#resignBtn").onclick = () => { if (!over && confirm("Resign this game?")) { i
 $("#startGame").onclick = () => start();
 $("#resultNewGame").onclick = () => {
   if (mode !== "online") return start();
-  if (!conn?.open) { $("#resultModal").classList.add("off"); return show("play"); }
+  if (!conn?.isOpen) { $("#resultModal").classList.add("off"); return show("play"); }
   wantMe = true; conn.send({ rematch: true }); $("#resultMessage").textContent = "Waiting for your opponent…"; rematch();
 };
 $("#resultHome").onclick = () => { $("#resultModal").classList.add("off"); show("home"); };
@@ -727,10 +728,18 @@ const load = src => new Promise((ok, fail) => {
   const el = document.createElement("script");
   el.src = src; el.onload = ok; el.onerror = fail; document.head.append(el);
 });
-$("#startGame").insertAdjacentHTML("afterend", `<button class="ghost wide" id="hostBtn">Host a 1v1 with a QR code</button>`);
-document.body.insertAdjacentHTML("beforeend", `<div class="modal off" id="qrModal"><div class="dialog"><h2>Scan to play</h2><div id="qr" style="background:#fff;padding:16px;align-self:center"></div><p id="qrLink" class="muted" style="word-break:break-all"></p><button class="ghost" id="qrCancel">Cancel</button></div></div>`);
+$("#startGame").insertAdjacentHTML("afterend", '<button class="cta wide" id="findOpponentBtn">Find an online opponent</button><button class="ghost wide" id="hostBtn">Create a private invite</button>');
+document.body.insertAdjacentHTML("beforeend", '<div class="modal off" id="qrModal"><div class="dialog"><h2>Find a match</h2><div id="qr" style="background:#fff;padding:16px;align-self:center"></div><p id="qrLink" class="muted" style="word-break:break-all"></p><button class="ghost" id="qrCancel">Cancel</button></div></div>');
 let peer = null, conn = null;
-function hangUp() { const old = peer; peer = conn = null; old?.destroy(); $("#qrModal").classList.add("off"); }
+function hangUp() {
+  const old = peer;
+  peer = conn = null;
+  if (old?.socket?.readyState === WebSocket.OPEN) {
+    try { old.socket.send(JSON.stringify({ type: "cancel" })); } catch {}
+  }
+  old?.socket?.close();
+  $("#qrModal").classList.add("off");
+}
 let opp = null, onlineMin = 5, wantMe = false, wantThem = false, nonce = "";
 function rematch() {
   if (!wantMe || !wantThem) return;
@@ -747,6 +756,26 @@ async function identity() {
   p.pub = await crypto.subtle.exportKey("jwk", k.publicKey);
   p.priv = await crypto.subtle.exportKey("jwk", k.privateKey);
   p.id = await idOf(p.pub); save(); renderMenus();
+}
+function relayConnection(socket) {
+  const listeners = new Map();
+  const c = {
+    peer: "",
+    on(event, callback) {
+      if (!listeners.has(event)) listeners.set(event, []);
+      listeners.get(event).push(callback);
+      if (event === "open" && c.isOpen) queueMicrotask(callback);
+      return c;
+    },
+    emit(event, value) {
+      for (const callback of listeners.get(event) || []) callback(value);
+    },
+    send(value) {
+      if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "relay", data: value }));
+    },
+    get isOpen() { return socket.readyState === WebSocket.OPEN; },
+  };
+  return c;
 }
 function connect(c, color) {
   conn = c; opp = null; wantMe = wantThem = false;
@@ -773,6 +802,9 @@ function connect(c, color) {
       const key = await crypto.subtle.importKey("jwk", opp.pub, ALG, false, ["verify"]);
       opp.verified = await crypto.subtle.verify(SIGN, key, bytes(d.proof), new TextEncoder().encode(`${nonce}|${c.peer}|${peer.id}`));
       drawClocks();
+    } else if (d.moveRejected) {
+      if (d.fen) { game.load(d.fen); sel = null; targets = []; render(); }
+      $("#gameStatus").textContent = d.reason || "The server rejected that move.";
     } else if (d.rematch) { wantThem = true; $("#resultMessage").textContent = "Opponent wants a rematch."; rematch(); }
     else if (over) return;
     else if (d.resign) { finish(human, "by resignation"); render(); }
@@ -781,25 +813,91 @@ function connect(c, color) {
   });
   c.on("close", () => {
     if (conn !== c || over) return;
-    over = true; stop(); render(); $("#gameStatus").textContent = "Opponent disconnected";
+    if (!opp) { over = true; stop(); hangUp(); return; }
+    finish(human, "by disconnect"); render(); hangUp();
   });
 }
-async function online(hostId) {
+async function online(hostId, matchmaking = false) {
   hangUp();
   try {
-    if (!window.Peer) await load("https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js");
-    if (!hostId && !window.QRCode) await load("https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js");
-  } catch { return alert("Could not load the online play libraries."); }
-  const mine = peer = new Peer();
-  mine.on("error", () => { if (peer === mine) { alert("Could not connect. Ask the host for a new code."); hangUp(); } });
-  mine.on("open", id => {
-    if (hostId) return connect(mine.connect(hostId, { reliable: true }), "b");
-    const url = `${location.origin}${location.pathname}?join=${id}`;
-    $("#qr").innerHTML = ""; new QRCode($("#qr"), { text: url, width: 220, height: 220 });
-    $("#qrLink").textContent = url; $("#qrModal").classList.remove("off");
-    mine.on("connection", c => { if (conn) c.close(); else connect(c, "w"); });
+    if (!hostId && !matchmaking && !window.QRCode) await load("https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js");
+  } catch { return alert("Could not load the QR code library."); }
+  if (!window.CHESS_ARENA_BACKEND) {
+    return alert("Set your Cloudflare Worker URL as window.CHESS_ARENA_BACKEND before playing online.");
+  }
+  const healthUrl = new URL(window.CHESS_ARENA_BACKEND);
+  healthUrl.protocol = healthUrl.protocol === "wss:" ? "https:" : healthUrl.protocol === "ws:" ? "http:" : healthUrl.protocol;
+  healthUrl.pathname = "/health";
+  healthUrl.search = "";
+  try {
+    const response = await fetch(healthUrl, { cache: "no-store" });
+    if (response.ok) {
+      const health = await response.json();
+      if (health.gameLobbyBound === false) {
+        return alert("Cloudflare is missing the GAME_LOBBY Durable Object binding. Add it to this Worker, then deploy.");
+      }
+    }
+  } catch {}
+  const backendUrl = new URL(window.CHESS_ARENA_BACKEND);
+  backendUrl.protocol = backendUrl.protocol === "https:" || backendUrl.protocol === "wss:" ? "wss:" : "ws:";
+  backendUrl.pathname = "/ws";
+  backendUrl.search = "";
+  const socket = new WebSocket(backendUrl);
+  const mine = peer = { id: "", socket };
+  const c = relayConnection(socket);
+  socket.addEventListener("open", () => {
+    if (peer !== mine) return;
+    if (hostId) {
+      $("#qrModal h2").textContent = "Joining game";
+      $("#qr").innerHTML = "";
+      $("#qrLink").textContent = "Connecting to the private invite…";
+      $("#qrModal").classList.remove("off");
+      socket.send(JSON.stringify({ type: "join", room: hostId }));
+    } else if (matchmaking) {
+      $("#qrModal h2").textContent = "Finding an opponent";
+      $("#qr").innerHTML = "";
+      $("#qrLink").textContent = "Searching for a " + $("#timeControl").selectedOptions[0].textContent + " game…";
+      $("#qrModal").classList.remove("off");
+      socket.send(JSON.stringify({ type: "matchmake", minutes: +$("#timeControl").value }));
+    } else {
+      socket.send(JSON.stringify({ type: "host" }));
+    }
+  });
+  socket.addEventListener("message", event => {
+    if (peer !== mine) return;
+    let message;
+    try { message = JSON.parse(event.data); } catch { return; }
+    if (message.type === "hosted") {
+      mine.id = message.playerId;
+      const invite = new URL(location.href);
+      invite.search = "";
+      invite.searchParams.set("join", message.room);
+      invite.hash = "";
+      $("#qrModal h2").textContent = "Scan to play";
+      $("#qr").innerHTML = "";
+      new QRCode($("#qr"), { text: invite.href, width: 220, height: 220 });
+      $("#qrLink").textContent = invite.href;
+      $("#qrModal").classList.remove("off");
+    } else if (message.type === "ready") {
+      mine.id = message.playerId;
+      c.peer = message.opponentId;
+      connect(c, message.color);
+      c.emit("open");
+    } else if (message.type === "data") {
+      c.emit("data", message.data);
+    } else if (message.type === "error") {
+      alert(message.message || "Could not connect to that game.");
+      hangUp();
+    }
+  });
+  socket.addEventListener("close", () => c.emit("close"));
+  socket.addEventListener("error", () => {
+    if (peer !== mine) return;
+    alert("Could not connect to the Cloudflare Worker. Confirm it is deployed and its GAME_LOBBY binding is set.");
+    hangUp();
   });
 }
+$("#findOpponentBtn").onclick = () => online(null, true);
 $("#hostBtn").onclick = () => online();
 $("#qrCancel").onclick = hangUp;
 const ROLES = ["Verified", "Owner", "CEO", "COO", "CIO", "CTO", "Co-CEO", "Co-COO", "Lead Dev", "Admin"];
@@ -808,7 +906,7 @@ const ICONS = { Verified: "✔️", Owner: "👑" };
 let grants = {};
 function badgesOf(id) { return (grants[id] || []).filter(r => ROLES.includes(r)).map(r => `${ICONS[r] || "🏷️"} ${r}`); }
 
-$("#timeControl").innerHTML = [[1, "Bullet 1 min"], [3, "Blitz 3 min"], [5, "Blitz 5 min"], [10, "Rapid 10 min"], [15, "Rapid 15 min"], [0, "Daily (no clock)"]].map(([v, t]) => `<option value="${v}" ${v === 5 ? "selected" : ""}>${t}</option>`).join("");
+$("#timeControl").innerHTML = [[1, "Bullet · 1 min"], [3, "Blitz · 3 min"], [5, "Blitz · 5 min"], [7, "Blitz · 7 min"], [10, "Rapid · 10 min"], [15, "Rapid · 15 min"], [20, "Rapid · 20 min"], [0, "Untimed"]].map(([v, t]) => `<option value="${v}" ${v === 5 ? "selected" : ""}>${t}</option>`).join("");
 const timePresets = [...$$("[data-time-preset]")];
 function syncTimePresets() {
   timePresets.forEach(button => {
@@ -843,7 +941,7 @@ function addFriend(name, id) {
 }
 $("#friendAdd").onclick = () => addFriend($("#friendName").value.trim(), $("#friendId").value.trim());
 $("#friendList").onclick = e => { const i = e.target.dataset.unfriend; if (i !== undefined) { me().friends.splice(+i, 1); save(); renderExtras(); } };
-$("#resultFriend").onclick = () => mode === "online" && opp?.verified ? addFriend(opp.name, opp.id) : alert("This works after a QR game with a logged-in player.");
+$("#resultFriend").onclick = () => mode === "online" && opp?.verified ? addFriend(opp.name, opp.id) : alert("This works after an online game with a logged-in player.");
 const ticks = () => [...$$("#v-admin input[type=checkbox]")];
 const fill = id => { $("#grantId").value = id; ticks().forEach(t => t.checked = !!grants[id]?.includes(t.value)); };
 $("#grantId").oninput = e => { const id = e.target.value.trim(); ticks().forEach(t => t.checked = !!grants[id]?.includes(t.value)); };

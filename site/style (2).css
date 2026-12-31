@@ -1055,6 +1055,284 @@ textarea { color-scheme: dark; }
   .coach-focus { min-height: 0; }
 }
 
+/* Play screen: a focused match lobby with a rival roster and a clear launch panel. */
+#v-play.view {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(285px, .78fr);
+  column-gap: 16px;
+  row-gap: 0;
+  max-width: 1180px;
+  padding-top: clamp(28px, 4vw, 48px);
+}
+
+#v-play > h1,
+#v-play > .view-intro { grid-column: 1 / -1; }
+
+#v-play > h1 {
+  margin: 0 0 8px;
+  color: #f1f5f0;
+  font-size: clamp(2.15rem, 4.5vw, 3.2rem);
+  font-weight: 780;
+  letter-spacing: -.06em;
+}
+
+#v-play > h1::before {
+  display: block;
+  margin: 0 0 11px 2px;
+  color: #b9df8b;
+  content: "MATCH LOBBY  /  CHESS ARENA";
+  font-size: .64rem;
+  font-weight: 800;
+  letter-spacing: .17em;
+}
+
+#v-play > .view-intro {
+  max-width: 690px;
+  margin: 0 0 25px;
+  color: #9eaaa1;
+  font-size: .91rem;
+}
+
+#v-play > .card {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(17px, 2vw, 23px);
+  border-color: #39443c;
+  border-radius: 17px;
+  background: linear-gradient(150deg, #252d27, #202621 72%);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .2), inset 0 1px rgba(255, 255, 255, .035);
+}
+
+#v-play > .card:first-of-type {
+  border-color: #3c493e;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(165, 223, 88, .075), transparent 38%),
+    linear-gradient(150deg, #252e27, #202621 72%);
+}
+
+#v-play > .card h2 {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0 0 17px;
+  color: #f0f4ef;
+  font-size: 1.02rem;
+  letter-spacing: -.02em;
+}
+
+#v-play > .card:first-of-type h2::before,
+#v-play > .card:nth-of-type(2) h2::before {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  border: 1px solid #465441;
+  border-radius: 9px;
+  background: #2b362b;
+  color: #c4e89e;
+  font-size: .66rem;
+  font-weight: 850;
+  letter-spacing: .04em;
+}
+
+#v-play > .card:first-of-type h2::before { content: "01"; }
+#v-play > .card:nth-of-type(2) h2::before { content: "02"; }
+
+#v-play .choice-grid {
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 9px;
+}
+
+#v-play .opponent {
+  min-height: 139px;
+  gap: 6px;
+  padding: 13px 12px 12px;
+  overflow: hidden;
+  border: 1px solid #39443c;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #1d241f, #1b211d);
+  box-shadow: inset 0 1px rgba(255, 255, 255, .025);
+  transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+
+#v-play .opponent > span {
+  display: grid;
+  width: 43px;
+  height: 43px;
+  margin: 0 0 5px;
+  place-items: center;
+  border: 1px solid #3d4b41;
+  border-radius: 12px;
+  background: #2b372e;
+  font-size: 1.55rem;
+}
+
+#v-play .opponent b {
+  max-width: 100%;
+  color: #e7ede7;
+  font-size: .85rem;
+  font-weight: 760;
+  letter-spacing: -.015em;
+}
+
+#v-play .opponent small {
+  max-width: 100%;
+  color: #98a59b;
+  font-size: .7rem;
+}
+
+#v-play .opponent em {
+  top: 10px;
+  right: 9px;
+  padding: 4px 6px;
+  border: 1px solid #38433b;
+  border-radius: 7px;
+  background: #242c26;
+  color: #b6c5b8;
+  font-size: .62rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+#v-play .opponent:hover {
+  transform: translateY(-2px);
+  border-color: #64795f;
+  background: linear-gradient(145deg, #29352b, #222b24);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .17);
+}
+
+#v-play .opponent.selected {
+  border-color: #a5df58;
+  background: linear-gradient(145deg, #2b382a, #243026);
+  box-shadow: inset 0 0 0 1px rgba(165, 223, 88, .16), 0 6px 20px rgba(93, 131, 61, .12);
+}
+
+#v-play .opponent.selected > span {
+  border-color: #637b50;
+  background: #354631;
+}
+
+#v-play .opponent.selected::after {
+  position: absolute;
+  right: 11px;
+  bottom: 10px;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border-radius: 50%;
+  background: #a5df58;
+  color: #1b2417;
+  content: "\2713";
+  font-size: .7rem;
+  font-weight: 900;
+}
+
+#v-play .quick-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 20px;
+}
+
+#v-play .preset-chip {
+  min-height: 41px;
+  padding: 0 10px;
+  border-color: #3b463e;
+  border-radius: 10px;
+  background: #1c231e;
+  color: #b1bcb3;
+  font-size: .73rem;
+  font-weight: 720;
+}
+
+#v-play .preset-chip:hover {
+  border-color: #637361;
+  background: #273029;
+  color: #eff4ee;
+}
+
+#v-play .preset-chip.selected {
+  border-color: #799b5a;
+  background: #303f2d;
+  color: #d3efb6;
+  box-shadow: inset 0 0 0 1px rgba(165, 223, 88, .08);
+}
+
+#v-play .form-grid { gap: 12px; }
+#v-play .form-grid label { gap: 8px; color: #b4c0b6; font-size: .78rem; }
+#v-play .form-grid select {
+  min-height: 43px;
+  border-color: #3b463e;
+  border-radius: 10px;
+  background: #1b211d;
+  color: #edf2ed;
+}
+
+#v-play .card > .muted {
+  margin: 17px 0 0;
+  color: #8d9a90;
+  font-size: .74rem;
+  line-height: 1.55;
+}
+
+#v-play #startGame {
+  min-height: 48px;
+  margin-top: 17px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #b7e875, #91ca4e);
+  color: #1b2417;
+  font-size: .9rem;
+  box-shadow: 0 8px 20px rgba(128, 180, 76, .16);
+}
+
+#v-play #startGame::after {
+  margin-left: 9px;
+  content: "\2192";
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+#v-play #startGame:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 11px 24px rgba(128, 180, 76, .22);
+}
+
+@media (max-width: 900px) {
+  #v-play.view { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  #v-play > .view-intro { margin-bottom: 20px; }
+  #v-play > .card { padding: 19px; }
+  #v-play .quick-presets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (max-width: 560px) {
+  #v-play.view { padding-top: 25px; }
+  #v-play > h1 { font-size: 2.25rem; }
+  #v-play > .card { padding: 16px; }
+  #v-play .choice-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #v-play .opponent { min-height: 130px; }
+  #v-play .quick-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #v-play .form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #v-play .opponent,
+  #v-play #startGame { transition: none; }
+}
+
+
+/* Online 1v1 lobby buttons (Find an online opponent / Create a private invite). */
+#v-play #findOpponentBtn,
+#v-play #hostBtn {
+  min-height: 44px;
+  border-radius: 11px;
+  font-size: .84rem;
+  font-weight: 760;
+}
+#v-play #hostBtn { margin-top: 10px; }
+
 /* Signed-in account button (avatar + name), painted by accounts.js. The live CSS has no rules for these parts. */
 #accountBtn {
   display: inline-flex;
