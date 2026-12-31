@@ -77,14 +77,19 @@ changes again, these files need another update.
 ## Stockfish engine
 
 The opponent's moves in bot games are calculated by Stockfish 19 Lite
-(WebAssembly) in the browser. Stockfish only calculates moves: the game screen,
+(WebAssembly) in the browser. Coach games also set Stockfish's **Skill Level**
+for the chosen coach: Coach Jasmin 0, Coach Vayu 3, Coach Nova 6, Coach Teo 9,
+Coach Oz 12, Coach Fries 14, Coach Gir 17 and Coach Magnus 20. Stronger coaches
+use a higher level. Other bots use level 20 (full strength). Stockfish only
+calculates moves: the game screen,
 move history, hints, coach feedback, game review and every other part of a game
 are the original live site code and UI. Hints, coach feedback and game review
 still use the site's built-in chess engine, as on the live site. The two engine
 files are in the zip next to `index.html`, so the page loads them from the same
 Worker; the engine makes no other network call. If the engine cannot load or
 start, or if it stops answering, the opponent's move falls back to the built-in
-chess engine.
+chess engine. That fallback is a quick, capped search and does not use the
+coach's Stockfish Skill Level; reload the page to try Stockfish again.
 
 `stockfishchess.org` is the Stockfish home page. It has desktop and mobile
 downloads, not a browser engine file. The browser build used here is Stockfish.js

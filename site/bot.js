@@ -1,6 +1,7 @@
 // Bot settings
 // depth: search depth (1-5) | nodes: per-depth search budget | margin: allowed centipawn loss
 // blunder: chance of a random move (0 to 1) | talk: chats during play | coach: rates your moves
+// skill: Stockfish Skill Level for coaches (0 = weakest, 20 = full strength); non-coach bots use 20
 const friendly = {
   great: ["Great move! ✅", "Nice, that's exactly what I'd play.", "Excellent! You found a strong move.", "Yes! That's the one.", "Sharp eyes!"],
   ok: ["Solid move. {best} was a touch stronger though.", "That works. Also have a look at {best}.", "Not bad at all. {best} was the top choice."],
@@ -26,42 +27,42 @@ const BOTS = [
     win: ["GG EZ 😎 (kidding, good game).", "Another one for the highlight reel!", "Screenshot taken. Framing it."],
     lose: ["I demand a rematch. Lag. It was lag.", "You got lucky. Really lucky.", "My cat walked on the keyboard."],
     draw: ["A draw? I'll take it. Barely.", "So we're both geniuses. Fine."] } },
-  { id: "jasmin", name: "Coach Jasmin", role: "Beginner · fundamentals", focus: "Build opening habits: claim the center, develop your pieces, and castle safely.", av: "👩‍🏫", elo: 600, depth: 1, nodes: 5000, margin: 135, blunder: .28, coach: 1, L: coach(friendly, {
+  { id: "jasmin", name: "Coach Jasmin", role: "Beginner · fundamentals", focus: "Build opening habits: claim the center, develop your pieces, and castle safely.", av: "👩‍🏫", elo: 600, depth: 1, nodes: 5000, margin: 135, blunder: .28, coach: 1, skill: 0, L: coach(friendly, {
     start: ["Hi! I'm Jasmin. I'll cheer you on and point out mistakes.", "Ready? Control the centre and get your pieces out early."],
     win: ["Good effort! Let's review and try again.", "Every loss teaches something. Rematch?"],
     lose: ["Well played! You're improving fast.", "You beat me! I'm proud of you."],
     draw: ["A draw! Nicely held."] }) },
-  { id: "Vayu", name: "Coach Vayu", role: "Intermediate · tactics", focus: "Spot tactical ideas and ask what your opponent is threatening.", av: "🧑‍🏫", elo: 1000, depth: 2, nodes: 8500, margin: 80, blunder: .2, coach: 1, L: coach(friendly, {
+  { id: "Vayu", name: "Coach Vayu", role: "Intermediate · tactics", focus: "Spot tactical ideas and ask what your opponent is threatening.", av: "🧑‍🏫", elo: 1000, depth: 2, nodes: 8500, margin: 80, blunder: .2, coach: 1, skill: 3, L: coach(friendly, {
     start: ["Let's work on your tactics. I'll tell you when you slip.", "Today's lesson: before every move, ask what I'm threatening."],
     win: ["Good game. Watch for forks and pins next time."],
     lose: ["Nicely played, you earned that."],
     draw: ["Draw. Solid game."] }) },
-  { id: "nova", name: "Coach Nova", role: "Club · planning", focus: "Make a plan, improve your least active piece, and keep your pieces coordinated.", av: "👩‍💼", elo: 1400, depth: 3, nodes: 12000, margin: 35, blunder: .10, coach: 1, L: coach(serious, {
+  { id: "nova", name: "Coach Nova", role: "Club · planning", focus: "Make a plan, improve your least active piece, and keep your pieces coordinated.", av: "👩‍💼", elo: 1400, depth: 3, nodes: 12000, margin: 35, blunder: .10, coach: 1, skill: 6, L: coach(serious, {
     start: ["Let's build a plan and improve your least active piece.", "I'll help you connect your pieces and find useful squares."],
     win: ["Review the critical moments and we'll go again."],
     lose: ["Strong play. Well done."],
     draw: ["Draw. Balanced fight."] }) },
-  { id: "teo", name: "Coach Teo", role: "Advanced · calculation", focus: "Calculate forcing moves carefully and compare candidate moves before committing.", av: "🎖️", elo: 1800, depth: 3, nodes: 18000, margin: 22, blunder: .06, coach: 1, L: coach(serious, {
+  { id: "teo", name: "Coach Teo", role: "Advanced · calculation", focus: "Calculate forcing moves carefully and compare candidate moves before committing.", av: "🎖️", elo: 1800, depth: 3, nodes: 18000, margin: 22, blunder: .06, coach: 1, skill: 9, L: coach(serious, {
     start: ["Let's calculate checks, captures, and threats before choosing.", "I'll push you to compare candidate moves."],
     win: ["Convert your advantages sooner next time."],
     lose: ["Impressive. You'd do well in a tournament."],
     draw: ["Draw. Respectable."] }) },
-  { id: "Fries", name: "Coach Fries", role: "Expert · endgames", focus: "Find accurate continuations, active king moves, and clean endgame technique.", av: "👑", elo: 2250, depth: 4, nodes: 26000, margin: 10, blunder: .02, coach: 1, L: coach(serious, {
+  { id: "Fries", name: "Coach Fries", role: "Expert · endgames", focus: "Find accurate continuations, active king moves, and clean endgame technique.", av: "👑", elo: 2250, depth: 4, nodes: 26000, margin: 10, blunder: .02, coach: 1, skill: 14, L: coach(serious, {
     start: ["Expert session. Look for the most precise continuation.", "We'll focus on active pieces and endgame technique."],
     win: ["Study the endgame. It decides everything."],
     lose: ["Outstanding. Truly."],
     draw: ["A draw against me is a good result."] }) },
-  { id: "oz", name: "Coach Oz", role: "Expert · defense", focus: "Practice defending difficult positions and turning pressure into counterplay.", av: "🧙", elo: 2200, depth: 4, nodes: 25000, margin: 12, blunder: .025, coach: 1, L: coach(serious, {
+  { id: "oz", name: "Coach Oz", role: "Expert · defense", focus: "Practice defending difficult positions and turning pressure into counterplay.", av: "🧙", elo: 2200, depth: 4, nodes: 25000, margin: 12, blunder: .025, coach: 1, skill: 12, L: coach(serious, {
     start: ["Let's stay calm under pressure and look for counterplay.", "Every position has a resource. Let's find it."],
     win: ["Good result. Now study where the position changed."],
     lose: ["Well played. You converted your chances."],
     draw: ["A balanced game. Nice defense."] }) },
-  { id: "gir", name: "Coach Gir", role: "Master · positional strategy", focus: "Improve your position patiently and anticipate the plans your opponent wants to use.", av: "🧠", elo: 2756, depth: 5, nodes: 44000, margin: 4, blunder: .002, coach: 1, L: coach(serious, {
+  { id: "gir", name: "Coach Gir", role: "Master · positional strategy", focus: "Improve your position patiently and anticipate the plans your opponent wants to use.", av: "🧠", elo: 2756, depth: 5, nodes: 44000, margin: 4, blunder: .002, coach: 1, skill: 17, L: coach(serious, {
     start: ["Let's improve your position one move at a time.", "Look for the plan your opponent wants, then make it harder."],
     win: ["Good game. Review the moments where the plan changed."],
     lose: ["The position rewarded precise planning. Let's review it."],
     draw: ["A balanced game. The small positional details mattered."] }) },
-  { id: "coach-magnus", name: "Coach Magnus", role: "Grandmaster · positional strategy", focus: "Practice improving your pieces, converting small advantages, and defending difficult endgames.", av: "♔", elo: 2804, depth: 5, nodes: 52000, margin: 1, blunder: 0, coach: 1, L: coach(serious, {
+  { id: "coach-magnus", name: "Coach Magnus", role: "Grandmaster · positional strategy", focus: "Practice improving your pieces, converting small advantages, and defending difficult endgames.", av: "♔", elo: 2804, depth: 5, nodes: 52000, margin: 1, blunder: 0, coach: 1, skill: 20, L: coach(serious, {
     start: ["Let's work on patient, precise chess. Improve your worst-placed piece.", "I'll help you look for small advantages and clean conversions."],
     win: ["Good technique. Review how you turned the advantage into a win."],
     lose: ["Let's study the endgame and find the last moment to resist."],

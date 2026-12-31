@@ -18,7 +18,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
 let game = new Chess(), picked = "dev", mode = "bot", bot = null, human = "w", flipped = false;
-let sel = null, targets = [], over = true, rated = false, busy = false, run = 0;
+let sel = null, targets = [], over = true, rated = false, busy = false, run = 0, botSeq = 0;
 let clocks = { w: 0, b: 0 }, minutes = 5, last = 0, timer = null, authMode = "signup";
 
 const live = () => !over && rated && game.history().length > 0;
@@ -79,7 +79,7 @@ function renderMenus() {
 }
 
 function start(kind, color) {
-  stop(); run++;
+  stop(); run++; botSeq++;
   game = new Chess(); over = false; busy = false; sel = null; targets = [];
   mode = color ? "online" : picked === "two" && !kind ? "two" : "bot";
   bot = mode !== "bot" ? null : ROSTER.find(b => b.id === (kind === "review" ? "jasmin" : picked)) || ROSTER[0];
@@ -394,7 +394,7 @@ const Stockfish = (() => {
     readyPromise.catch(() => {});
     return readyPromise;
   }
-  function search(fen, { depth, nodes, multipv, timeout, cancel = null }) {
+  function search(fen, { depth, nodes, multipv, timeout, skill = 20, cancel = null }) {
     const job = queue.then(async () => {
       const w = await start();
       return new Promise((resolve, reject) => {
@@ -431,6 +431,8 @@ const Stockfish = (() => {
         }, timeout);
         active = onLine;
         abortActive = abort;
+        const skillLevel = Math.max(0, Math.min(20, Math.round(Number(skill) || 0)));
+        w.postMessage("setoption name Skill Level value " + skillLevel);
         w.postMessage("setoption name MultiPV value " + multipv);
         w.postMessage("position fen " + fen);
         w.postMessage("go depth " + depth + " nodes " + nodes);
@@ -452,43 +454,51 @@ const Stockfish = (() => {
   }
   return { lines };
 })();
-// bot.js settings (depth 1-5, nodes, margin in centipawns) mapped to a Stockfish search: depth and nodes are
-// scaled up for Stockfish's stronger play, and MultiPV asks for enough candidate moves to apply the margin.
+// bot.js settings (depth 1-5, nodes, margin in centipawns, skill) mapped to a Stockfish search: depth and nodes are
+// scaled up for Stockfish's stronger play, MultiPV asks for enough candidate moves to apply the margin, and
+// Skill Level makes coach games weaker or stronger to match the chosen coach (non-coach bots use 20 = full).
 function botSearchOptions(b) {
   return {
     depth: Math.max(2, Math.min(16, Math.round((b.depth || 1) * 2.5))),
     nodes: Math.max(4000, Math.min(400000, (b.nodes || 24000) * 6)),
     multipv: Math.min(10, Math.max(6, Math.ceil((b.margin || 0) / 30) + 2)),
-    timeout: 12000
+    skill: Math.max(0, Math.min(20, Math.round(typeof b.skill === "number" ? b.skill : 20))),
+    timeout: 8000
   };
 }
-async function botPick(fen, b, id) {
+async function botPick(fen, b, id, seq = botSeq) {
   const moves = game.moves({ verbose: true });
   if (!moves.length) return null;
   if (Math.random() < b.blunder) return pick(moves);
   try {
-    const lines = await Stockfish.lines(fen, { ...botSearchOptions(b), cancel: () => id !== run || over });
+    const lines = await Stockfish.lines(fen, { ...botSearchOptions(b), cancel: () => id !== run || seq !== botSeq || over });
     if (lines.length) {
       const best = lines[0].score;
       const allowed = lines.filter(x => x.score >= best - b.margin);
       return pick(allowed.length ? allowed : lines).move;
     }
   } catch (e) { /* fall back to the built-in engine */ }
-  const depth = Math.max(1, Math.min(5, b.depth)), list = analyse(depth, Math.min(b.nodes || 24000, 28000));
+  // Stockfish is unavailable or failed: use a shallow, capped search so the fallback cannot freeze the board.
+  const depth = Math.max(1, Math.min(2, b.depth)), list = analyse(depth, 1500);
   if (!list.length) return null;
   const candidates = list.filter(x => x.s >= list[0].s - b.margin);
   return pick(candidates.length ? candidates : list.slice(0, 1)).m;
 }
 function botTurn() {
   if (over || mode !== "bot" || game.turn() === human) return;
-  busy = true; const id = run, b = bot, fen = game.fen();
+  busy = true; const id = run, seq = ++botSeq, b = bot, fen = game.fen();
   setTimeout(async () => {
-    if (id !== run || over) return;
+    if (id !== run || seq !== botSeq || over) return;
     let choice = null;
-    try { choice = await botPick(fen, b, id); } catch (e) { choice = null; }
-    if (id !== run || over) return;
+    try { choice = await botPick(fen, b, id, seq); } catch (e) { choice = null; }
+    if (id !== run || seq !== botSeq || over) return;
+    if (game.fen() !== fen || game.turn() === human) { if (seq === botSeq) busy = false; return; }
+    if (!choice) {
+      const legal = game.moves({ verbose: true });
+      choice = legal.length ? pick(legal) : null;
+    }
     if (!choice) { busy = false; return; }
-    tick(); if (over || id !== run) return;
+    tick(); if (over || id !== run || seq !== botSeq) return;
     busy = false; play(choice);
   }, 100);
 }
@@ -529,20 +539,32 @@ function playMateCutscene(move, winner) {
   board.insertAdjacentHTML("beforeend", `<div class="mate-cinematic"><span>CHECKMATE</span><small>${winner === human && mode !== "two" ? "A brilliant finish" : "The final move"}</small></div>`);
   board.classList.add("mate-scene");
 }
+function coachFeedback(move, beforeFen, id) {
+  if (!bot?.coach || over || id !== run) return;
+  const shown = game;
+  try {
+    // Judge the move on a snapshot of the position before it was played. The small budget keeps this quick.
+    game = new Chess(beforeFen);
+    const list = analyse(2, 1500), best = list[0], mine = list.find(x => x.m.from === move.from && x.m.to === move.to && (x.m.promotion || "") === (move.promotion || ""));
+    if (!best || !mine) return;
+    const loss = Math.max(0, best.s - mine.s);
+    say(loss <= 20 ? "great" : loss <= 80 ? "ok" : loss <= 180 ? "inacc" : "mist", best.m.san);
+    const explanationMove = loss > 20 ? best.m : mine.m;
+    const lead = loss > 20 ? `A stronger move was ${best.m.san}. ` : `Why ${mine.m.san} works: `;
+    coachNote(lead + explainCoachMove(explanationMove));
+  } finally { game = shown; }
+}
 function humanMove(move) {
   tick(); if (over) return;
-  if (bot?.coach) {
-    const list = analyse(2, 10000), best = list[0], mine = list.find(x => x.m.from === move.from && x.m.to === move.to && (x.m.promotion || "") === (move.promotion || ""));
-    if (best && mine) {
-      const loss = Math.max(0, best.s - mine.s);
-      say(loss <= 20 ? "great" : loss <= 80 ? "ok" : loss <= 180 ? "inacc" : "mist", best.m.san);
-      const explanationMove = loss > 20 ? best.m : mine.m;
-      const lead = loss > 20 ? `A stronger move was ${best.m.san}. ` : `Why ${mine.m.san} works: `;
-      coachNote(lead + explainCoachMove(explanationMove));
-    }
-  }
+  const id = run, beforeFen = game.fen(), reviewCoach = !!bot?.coach;
+  // Apply the player's move first so coach feedback can never hold up the board.
   play(move);
   if (mode === "online") conn?.send({ ...move, clock: clocks[human] });
+  // Skip feedback after a checkmate: over becomes true only after the mate cutscene finishes.
+  if (reviewCoach && id === run && !over && !game.in_checkmate()) {
+    // Let the bot start thinking first; the feedback then runs on the saved position.
+    setTimeout(() => { try { coachFeedback(move, beforeFen, id); } catch (e) {} }, 150);
+  }
 }
 function finish(winner, how) {
   if (over) return;
@@ -594,7 +616,7 @@ function review() {
     if (mode === "two" || move.color === human) {
       const shown = game;
       game = replay(n);
-      const list = analyse(2);
+      const list = analyse(2, 1500);
       game = shown;
       const played = list.find(x => x.m.san === move.san), loss = list[0].s - played.s;
       const verdict = loss <= 20 ? "Great move" : loss <= 80 ? "Good move" : loss <= 180 ? "Inaccuracy" : "Mistake";
@@ -619,9 +641,15 @@ $("#revNext").onclick = () => goTo(rev.i + 1);
 $("#revList").onclick = e => { const b = e.target.closest("[data-ply]"); if (b) goTo(+b.dataset.ply); };
 
 let promotion = null;
+function clearStaleBotWait() {
+  // In a bot or coach game the player's turn must always accept a move, even if a bot wait was left behind.
+  if (mode === "bot" && !over && game.turn() === human && busy) { busy = false; botSeq++; }
+}
 $("#board").onclick = e => {
   const sq = e.target.closest("[data-square]")?.dataset.square;
-  if (!sq || over || busy || (mode === "online" && game.turn() !== human)) return;
+  if (!sq || over || (mode === "online" && game.turn() !== human)) return;
+  clearStaleBotWait();
+  if (busy) return;
   if (targets.includes(sq)) {
     const m = { from: sel, to: sq };
     if (game.get(sel).type === "p" && /[18]$/.test(sq)) { promotion = m; $("#promotionModal").classList.remove("off"); }
@@ -638,15 +666,17 @@ $("#promotionOptions").onclick = e => {
   $("#promotionModal").classList.add("off"); humanMove({ ...promotion, promotion: piece });
 };
 $("#undoBtn").onclick = () => {
+  clearStaleBotWait();
   if (over || busy || mode === "online") return;
   if (rated) return alert("Undo is off in rated games.");
   game.undo(); if (mode === "bot" && game.turn() !== human) game.undo();
   sel = null; targets = []; render(); botTurn();
 };
 $("#hintBtn").onclick = () => {
+  clearStaleBotWait();
   if (over || busy || mode === "online") return;
   if (rated) return alert("Hints are off in rated games.");
-  const best = analyse(2, 12000)[0]?.m;
+  const best = analyse(2, 1500)[0]?.m;
   if (!best) return;
   if (bot?.coach) { say("hint", best.san); coachNote(explainCoachMove(best), "Hint"); }
   sel = best.from; targets = [best.to]; render();

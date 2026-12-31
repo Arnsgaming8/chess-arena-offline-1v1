@@ -119,6 +119,30 @@ const siteScript = await readFile(path.join(siteDir, "script.js"), "utf8");
 if (!siteScript.includes('const STOCKFISH_SRC = "stockfish-19-lite-single.js"') || !siteScript.includes("async function botPick(")) {
   throw new Error("site/script.js is missing the Stockfish move calculation for the bot");
 }
+// Coach games set Stockfish Skill Level to match the chosen coach; other bots use level 20.
+if (!siteScript.includes('w.postMessage("setoption name Skill Level value " + skillLevel)') || !siteScript.includes("skill: Math.max(0, Math.min(20, Math.round(typeof b.skill === \"number\" ? b.skill : 20)))")) {
+  throw new Error("site/script.js is missing the Stockfish Skill Level setting for coaches");
+}
+// Coach feedback runs after the move with a small budget; the bot turn always ends, and a Stockfish
+// failure falls back to a shallow, capped search so a long coach game can never lock the board.
+for (const marker of [
+  "function coachFeedback(move, beforeFen, id)",
+  "setTimeout(() => { try { coachFeedback(move, beforeFen, id); } catch (e) {} }, 150)",
+  "function clearStaleBotWait()",
+  "seq !== botSeq",
+  "list = analyse(depth, 1500)",
+  "timeout: 8000"
+]) {
+  if (!siteScript.includes(marker)) throw new Error(`site/script.js is missing the coach freeze guard: ${marker}`);
+}
+const botScript = await readFile(path.join(siteDir, "bot.js"), "utf8");
+const COACH_SKILLS = { jasmin: 0, Vayu: 3, nova: 6, teo: 9, oz: 12, Fries: 14, gir: 17, "coach-magnus": 20 };
+for (const [id, level] of Object.entries(COACH_SKILLS)) {
+  const row = botScript.split(/\r?\n/).find(line => line.includes(`id: "${id}"`));
+  if (!row || !row.includes("coach: 1") || !row.includes(`skill: ${level},`)) {
+    throw new Error(`site/bot.js coach ${id} must set Stockfish skill: ${level}`);
+  }
+}
 // Online 1v1 (quick match + private invite) uses the lobby Worker; Offline 1v1 and Groups stay in the same zip.
 const LOBBY_BACKEND = "https://chess-arena-lobby.arnavjug-04f.workers.dev";
 if (!indexHtml.includes(`window.CHESS_ARENA_BACKEND = "${LOBBY_BACKEND}"`)) {
