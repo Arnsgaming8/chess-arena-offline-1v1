@@ -1,18 +1,18 @@
-# Chess Arena — Admin Panel, Offline 1v1, Groups + Stockfish
+# Chess Arena — Online 1v1, Offline 1v1, Groups, Admin Panel + Stockfish
 
-**[Download chess-arena-v4.zip](https://raw.githubusercontent.com/Arnsgaming8/chess-arena-offline-1v1/main/chess-arena-v4.zip)**
+**[Download chess-arena-v5.zip](https://raw.githubusercontent.com/Arnsgaming8/chess-arena-offline-1v1/main/chess-arena-v5.zip)**
 
 This is the all-in-one zip: Chess Arena with the newer live UI (the "Make every
 move count" home page, the Coaches tab with the coach roster and coach tips,
-animated pieces and the updated bots), the admin panel, Offline 1v1, Groups and
-the Stockfish engine.
+animated pieces and the updated bots), the admin panel, **Online 1v1**, **Offline
+1v1**, Groups and the Stockfish engine.
 Upload it to the existing Chess Arena Worker at
 https://chessarena.adipatel03.workers.dev/:
 
 1. Open Cloudflare **Workers & Pages**.
 2. Open the **chessarena** Worker.
 3. Open **Deployments** and choose **Upload static files**.
-4. Drop in `chess-arena-v4.zip` and select **Deploy**.
+4. Drop in `chess-arena-v5.zip` and select **Deploy**.
 
 ## What is in the zip
 
@@ -25,17 +25,46 @@ https://chessarena.adipatel03.workers.dev/:
   `admin/admin.js`, `admin/admin.css`.
 - `index.html` already loads every needed script, so no code edits are needed.
 
+## Online 1v1
+
+The **Play** tab has two online buttons next to the normal bot and same-device
+options:
+
+- **Find an online opponent** pairs you with another player who picked the same
+  time control. Each player gets a random colour (White moves first).
+- **Create a private invite** shows a link and QR code. The other player opens
+  the link to join. The host plays White and picks the time control.
+
+Both players must be online during an online game. Moves, clock times, resign,
+time-out, draw, checkmate and rematch go through the Chess Arena lobby Worker at
+`https://chess-arena-lobby.arnavjug-04f.workers.dev` (WebSocket `/ws`, health
+check `/health`). The Worker uses one Durable Object (`GAME_LOBBY`) to pair
+players, enforce turn order and relay moves. The browser checks that each move
+is legal. "Play again" works after a finished online game; colours swap for the
+new game. The Worker source is in the repository at
+`src/lobby-worker.src.js`; the zip only contains the site files.
+
+## Offline 1v1
+
+The **Offline 1v1** tab is still there and plays between two devices on the same
+Wi-Fi or hotspot. The host side is picked at random, and the guest gets the
+other side. Both devices need internet only to open the page from Cloudflare.
+After both devices have the page open, pairing and play need no internet. No
+account and no game server are needed to play. When signed in, Offline 1v1
+results count for Groups.
+
 ## UI update
 
 `index.html`, `style (2).css`, `bot.js` and `script.js` come from the live site
 at chessarena.adipatel03.workers.dev (UI tag `roster-motion-1`: the "Make every
 move count" home page, the Coaches tab with the coach roster, coach tips,
-animated pieces and the updated bots). The zip adds the Offline 1v1 and Groups
-add-ons, the Groups hook in `script.js`, the signed-in account button styles
-and the Stockfish engine. Inside a chess game the page keeps the original live
-UI; the only change there is that Stockfish picks the opponent's moves. The
-live site changes often. If its UI changes again, these files need another
-update.
+animated pieces and the updated bots). The zip adds Online 1v1 wiring, the
+Offline 1v1 and Groups add-ons, the Groups hook in `script.js`, the signed-in
+account button styles and the Stockfish engine. Inside a bot game the page
+keeps the original live UI; the only change there is that Stockfish picks the
+opponent's moves. Online games also send an end-of-game signal for rematch and
+award a win if the opponent disconnects. The live site changes often. If its UI
+changes again, these files need another update.
 
 ## Stockfish engine
 
@@ -60,13 +89,5 @@ Open https://chessarena.adipatel03.workers.dev/admin/ after deploying. The
 panel opens for Chess Arena admin accounts. Log in on Chess Arena with an admin
 account first. Accounts, groups, bans, badges and the site notice use the Chess
 Arena API Worker and its database, so they need internet.
-
-## Offline 1v1
-
-The **Offline 1v1** tab plays between two devices on the same Wi-Fi or hotspot.
-The host side is picked at random, and the guest gets the other side. Both
-devices need internet only to open the page from Cloudflare. After both devices
-have the page open, pairing and play need no internet. No account and no game
-server are needed to play. When signed in, Offline 1v1 results count for Groups.
 
 Live site: https://chessarena.adipatel03.workers.dev/
