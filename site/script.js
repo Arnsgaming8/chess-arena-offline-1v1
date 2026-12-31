@@ -166,9 +166,10 @@ function animatePieceMove(move) {
     const piece = toSquare?.querySelector(".piece");
     if (!fromSquare || !toSquare || !piece || typeof piece.animate !== "function") return;
     const start = fromSquare.getBoundingClientRect(), end = toSquare.getBoundingClientRect();
+    // Use the individual translate property: the separate rotate on .face-top pieces does not rotate this offset.
     piece.animate([
-      { transform: `translate3d(${start.left - end.left}px, ${start.top - end.top}px, 0)` },
-      { transform: "translate3d(0, 0, 0)" }
+      { translate: `${start.left - end.left}px ${start.top - end.top}px` },
+      { translate: "0px 0px" }
     ], { duration: 180, easing: "cubic-bezier(.2,.75,.25,1)" });
   };
   animate(move.from, move.to);

@@ -20,7 +20,7 @@
 .square:has(.mating-blow){z-index:5}
 .piece.mating-blow{z-index:5;animation:mate-strike 1s cubic-bezier(.17,.78,.22,1) both;filter:drop-shadow(0 8px 5px #0009) drop-shadow(0 0 13px #fff8)}
 .square.mate-king{z-index:2;animation:king-check 1.05s ease-out both}
-@keyframes mate-strike{0%{transform:translate(var(--strike-x),var(--strike-y)) scale(.86);filter:drop-shadow(0 1px 1px #0005)}38%{transform:translate(0,-12%) scale(1.18);filter:drop-shadow(0 12px 7px #0009) drop-shadow(0 0 18px #fff)}56%{transform:translate(0,2%) scale(.97)}72%{transform:translate(0,-4%) scale(1.06)}100%{transform:translate(0,0) scale(1);filter:drop-shadow(0 3px 4px #0008) drop-shadow(0 0 12px #fff9)}}
+@keyframes mate-strike{0%{translate:var(--strike-x) var(--strike-y);scale:.86;filter:drop-shadow(0 1px 1px #0005)}38%{translate:0 -12%;scale:1.18;filter:drop-shadow(0 12px 7px #0009) drop-shadow(0 0 18px #fff)}56%{translate:0 2%;scale:.97}72%{translate:0 -4%;scale:1.06}100%{translate:0 0;scale:1;filter:drop-shadow(0 3px 4px #0008) drop-shadow(0 0 12px #fff9)}}
 @keyframes king-check{0%,100%{box-shadow:inset 0 0 0 0 rgba(255,55,55,0)}35%,70%{box-shadow:inset 0 0 32px 10px rgba(255,45,45,.9)}}
 @keyframes mate-vignette{to{opacity:1}}
 @keyframes mate-title{from{opacity:0;transform:translateY(16px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}

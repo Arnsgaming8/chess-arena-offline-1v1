@@ -135,6 +135,13 @@ const siteCss = await readFile(path.join(siteDir, "style (2).css"), "utf8");
 if (!siteCss.includes("#board .piece.face-top { rotate: 180deg; }")) {
   throw new Error("site/style (2).css is missing the same-device piece rotation rule");
 }
+if (!siteScript.includes("{ translate: `${start.left - end.left}px ${start.top - end.top}px` }")) {
+  throw new Error("site/script.js piece slide must use the individual translate property");
+}
+const sharedCss = await readFile(path.join(siteDir, "style.css"), "utf8");
+if (!sharedCss.includes("@keyframes mate-strike{0%{translate:var(--strike-x) var(--strike-y);scale:.86;") || sharedCss.includes("@keyframes mate-strike{0%{transform:")) {
+  throw new Error("site/style.css mate-strike must use the individual translate and scale properties");
+}
 const offlineTagAt = indexHtml.indexOf('<script src="offline1v1.js"></script>');
 const mainScriptAt = indexHtml.indexOf('<script src="script.js');
 if (offlineTagAt < 0 || mainScriptAt < 0 || offlineTagAt > mainScriptAt) {
