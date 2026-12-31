@@ -1,0 +1,29 @@
+name: sync-coach-pick-tmp2
+on:
+  push:
+    paths:
+      - .github/workflows/sync-coach-pick-tmp2.yml
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fetch, verify and publish
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o /tmp/chess-arena-v5.zip "https://tmpfiles.org/dl/1798750719.34f0064db405f81d/wqeSAyktY6Ux/chess-arena-v5.zip"
+          curl -fsSL --retry 3 -o /tmp/README.md "https://tmpfiles.org/dl/1798750720.0cd980712e851d58/wzesAmkQY5To/readme.md"
+          echo "d82696994b84d9eec0ee2e9f0d61995705d25019fec98da1b78bc5e8e0ed8757  /tmp/chess-arena-v5.zip" | sha256sum -c -
+          echo "ff335ce0bff1e0d21b0e8d0e38f6723f158859d60fd03183d17f5cfb0fe817e7  /tmp/README.md" | sha256sum -c -
+          unzip -t /tmp/chess-arena-v5.zip > /dev/null
+          cp /tmp/chess-arena-v5.zip chess-arena-v5.zip
+          cp /tmp/README.md README.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add chess-arena-v5.zip README.md
+          git diff --cached --quiet || git commit -m "Publish chess-arena-v5.zip and README without coach stat boxes"
+          git push origin HEAD:main
