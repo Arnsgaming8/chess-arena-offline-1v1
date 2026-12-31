@@ -120,10 +120,10 @@ function drawClocks() {
   const detail = c => mode === "bot" && c !== human ? `AI · ~${bot.elo} Elo` : mode === "online" && c !== human ? "Online player" : mode === "two" ? "Local player" : "Player";
   $("#topPlayer small").textContent = detail(top); $("#bottomPlayer small").textContent = detail(bottom);
 }
-function pieceImage(type, color) {
+function pieceImage(type, color, faceTop = false) {
   const piece = `${color}${type}`;
   const src = `https://images.chesscomfiles.com/chess-themes/pieces/neo/300/${piece}.png`;
-  return `<img class="piece ${color === "w" ? "white-piece" : "black-piece"}" src="${src}" alt="" aria-hidden="true" draggable="false" decoding="async">`;
+  return `<img class="piece ${color === "w" ? "white-piece" : "black-piece"}${faceTop ? " face-top" : ""}" src="${src}" alt="" aria-hidden="true" draggable="false" decoding="async">`;
 }
 const homePieceTypes = { "♟": "p", "♜": "r", "♞": "n", "♝": "b", "♛": "q", "♚": "k", "♙": "p", "♖": "r", "♘": "n", "♗": "b", "♕": "q", "♔": "k" };
 document.querySelectorAll("#home-board .home-chess-piece").forEach(el => {
@@ -147,7 +147,9 @@ function render(playedMove = null) {
     if (sel === sq) el.classList.add("selected");
     if (targets.includes(sq)) el.classList.add(p ? "capture" : "target");
     if (prev && (prev.from === sq || prev.to === sq)) el.classList.add("last");
-    if (p) el.innerHTML = pieceImage(p.type, p.color);
+    // Same-device two-player games: each side's pieces face the player sitting on that side.
+    const faceTop = mode === "two" && p && p.color === (flipped ? "w" : "b");
+    if (p) el.innerHTML = pieceImage(p.type, p.color, faceTop);
     board.append(el);
   }
   animatePieceMove(playedMove);

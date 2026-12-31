@@ -44,6 +44,14 @@ is legal. "Play again" works after a finished online game; colours swap for the
 new game. The Worker source is in the repository at
 `src/lobby-worker.src.js`; the zip only contains the site files.
 
+## Same-device play
+
+In **Play**, choose **Two players · Same device** to play with someone on the same
+screen. In this mode, the White pieces face the White player and the Black
+pieces face the Black player. The **Flip board** button changes which side is at
+the bottom, and the pieces turn with their side. Bot, online and Offline 1v1
+games do not flip pieces.
+
 ## Offline 1v1
 
 The **Offline 1v1** tab is still there and plays between two devices on the same

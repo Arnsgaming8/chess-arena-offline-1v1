@@ -643,6 +643,9 @@ small { color: var(--matte-muted); }
   object-fit: contain;
   user-select: none;
 }
+/* Same-device two-player games: pieces on the top side face the player across the device.
+   Uses the individual rotate property so slide/mate transforms still combine with it. */
+#board .piece.face-top { rotate: 180deg; }
 .home-chess-piece {
   display: grid;
   width: 100%;

@@ -127,6 +127,14 @@ if (!indexHtml.includes(`window.CHESS_ARENA_BACKEND = "${LOBBY_BACKEND}"`)) {
 for (const marker of ["id=\"findOpponentBtn\"", "id=\"hostBtn\"", "function relayConnection(", "function online(", "window.ChessArenaOnGameEnd"]) {
   if (!siteScript.includes(marker)) throw new Error(`site/script.js is missing the online 1v1 marker ${marker}`);
 }
+// Same-device two-player games turn each side's pieces to face the player on that side.
+if (!siteScript.includes("pieceImage(p.type, p.color, faceTop)") || !siteScript.includes('mode === "two" && p && p.color === (flipped ? "w" : "b")')) {
+  throw new Error("site/script.js is missing the same-device piece orientation");
+}
+const siteCss = await readFile(path.join(siteDir, "style (2).css"), "utf8");
+if (!siteCss.includes("#board .piece.face-top { rotate: 180deg; }")) {
+  throw new Error("site/style (2).css is missing the same-device piece rotation rule");
+}
 const offlineTagAt = indexHtml.indexOf('<script src="offline1v1.js"></script>');
 const mainScriptAt = indexHtml.indexOf('<script src="script.js');
 if (offlineTagAt < 0 || mainScriptAt < 0 || offlineTagAt > mainScriptAt) {
