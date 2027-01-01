@@ -1,0 +1,42 @@
+name: sync-site-assets
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-site-assets.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download and verify site assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL -A "Mozilla/5.0" -o /tmp/zip-page.html "https://tmpfiles.org/wjexedg225ul/chess-arena-v5.zip"
+          ZIP_URL=$(grep -oE 'https://tmpfiles\.org/dl/[^"]+chess-arena-v5\.zip' /tmp/zip-page.html | head -1)
+          curl -fsSL -o /tmp/chess-arena-v5.zip "$ZIP_URL"
+          curl -fsSL -A "Mozilla/5.0" -o /tmp/md-page.html "https://tmpfiles.org/w2efe6gU2l9I/readme.md"
+          MD_URL=$(grep -oE 'https://tmpfiles\.org/dl/[^"]+readme\.md' /tmp/md-page.html | head -1)
+          curl -fsSL -o /tmp/README.md "$MD_URL"
+          echo "11d715126620af859e7da5ba8f7a0c8c92c6c2a921e1205baf11f02fe9e74d2c  /tmp/chess-arena-v5.zip" | sha256sum -c -
+          echo "61968c13abfc6a9de7ce7197585aef150cbffb28d3ab6238dcb2a607fcc88439  /tmp/README.md" | sha256sum -c -
+          cp /tmp/chess-arena-v5.zip chess-arena-v5.zip
+          cp /tmp/README.md README.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add chess-arena-v5.zip README.md
+          git commit -m "Update site zip and README: detailed portrait icons, photo-based traits for real players [skip ci]"
+          git push origin HEAD:main
+      - name: Remove this workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          git pull --rebase origin main
+          git rm .github/workflows/sync-site-assets.yml
+          git commit -m "Remove temporary site sync workflow [skip ci]"
+          git push origin HEAD:main
