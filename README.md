@@ -38,10 +38,13 @@ https://chessarena.adipatel03.workers.dev/:
   https://commons.wikimedia.org/wiki/File:Magnus_Carlsen_in_2023.jpg). The
   icons of the real people on the Play page (Top Players, Personalities and
   Athletes bots such as Hikaru, Vishy, Judit Polgar, Danny, Agadmator and
-  Christian Pulisic) are based on their general look in public photos. They
-  are flat-vector portraits, not exact likenesses. Fictional bots are original
-  drawings. The icons contain no photo pixels; photos were only used as
-  drawing reference.
+  Christian Pulisic) are based on their general look in public photos. In
+  January 2027 each of these icons was put side by side with a real photo and
+  changed where a trait did not match. `PHOTO_CHECK.md` lists the photos used,
+  the traits checked and the fixes; one person (Luison) had no usable photo.
+  These are flat-vector portraits, not exact likenesses. Fictional bots are
+  original drawings. The icons contain no photo pixels; photos were only used
+  as drawing reference.
 - The `admin/` folder holds the admin panel: `admin/index.html`,
   `admin/admin.js`, `admin/admin.css`.
 - `index.html` already loads every needed script, so no code edits are needed.
