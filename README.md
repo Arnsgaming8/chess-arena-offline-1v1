@@ -24,18 +24,23 @@ https://chessarena.adipatel03.workers.dev/:
   `THIRD_PARTY_NOTICES.txt` (Stockfish GPL license text, not loaded by the page).
 - The `avatars/` folder holds 193 SVG icons: one for each Play page bot
   (Engine bots use numbered chip icons) and one for each of the 8 coaches.
-  They are drawn in the flat-vector style of the Chess.com bot icons and are
+  They are drawn in a flat-vector style like the Chess.com bot icons and are
   not copied from Chess.com. The Play page and the Coaches page use them. Keep
-  this folder next to `index.html`. The other coach icons (Jasmin, Vayu, Nova,
-  Teo, Oz, Fries and Gir) are generic original drawings. Coach Magnus is
-  Magnus Carlsen, a real player. His coach icon and the Top Players Magnus
-  Carlsen icon are a closer flat-vector likeness of him, drawn from photos of
-  him on Wikimedia Commons: `Magnus Carlsen in 2025.jpg` by Miroslav.vajdic
-  (CC BY 4.0, https://commons.wikimedia.org/wiki/File:Magnus_Carlsen_in_2025.jpg)
-  and `Magnus Carlsen in 2023.jpg` by Frans Peeters (CC BY-SA 4.0,
+  this folder next to `index.html`. All person icons use a detailed portrait
+  style: shaped eyes with lids and brows, a shaded nose and jaw, lips, hair
+  with highlights, beards, and shaded shirts. The other coaches (Jasmin, Vayu,
+  Nova, Teo, Oz, Fries and Gir) are fictional characters, so their icons are
+  original drawings. Coach Magnus is Magnus Carlsen, a real player. His coach
+  icon and the Top Players Magnus Carlsen icon follow his look in photos on
+  Wikimedia Commons: `Magnus Carlsen in 2025.jpg` by Miroslav.vajdic (CC BY
+  4.0, https://commons.wikimedia.org/wiki/File:Magnus_Carlsen_in_2025.jpg) and
+  `Magnus Carlsen in 2023.jpg` by Frans Peeters (CC BY-SA 4.0,
   https://commons.wikimedia.org/wiki/File:Magnus_Carlsen_in_2023.jpg). The
-  icons contain no photo pixels; the photos were only used as drawing
-  reference.
+  icons of the real people on the Play page (Top Players, Personalities and
+  Athletes bots such as Hikaru, Vishy, Judit Polgar, Danny, Agadmator and
+  Christian Pulisic) follow their look in public photos. Fictional bots are
+  original drawings. The icons contain no photo pixels; photos were only used
+  as drawing reference.
 - The `admin/` folder holds the admin panel: `admin/index.html`,
   `admin/admin.js`, `admin/admin.css`.
 - `index.html` already loads every needed script, so no code edits are needed.
